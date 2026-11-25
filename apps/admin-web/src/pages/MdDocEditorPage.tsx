@@ -1,25 +1,17 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Button, Space, Badge, Notification, Skeleton, Modal, Select } from "@arco-design/web-react";
+import { Button, Space, Badge, Notification, Skeleton, Modal } from "@arco-design/web-react";
 import { IconSave, IconLeft } from "@arco-design/web-react/icon";
 import { VditorEditor } from "../components/VditorEditor";
 import { get, post, put } from "../api/client";
-import { PersonName } from "../components/PersonName";
+import { PersonSelect, type PersonOption } from "../components/PersonSelect";
 import { saveDraft, getDraft, deleteDraft } from "../utils/md-doc-draft";
 
 const STABLE_DELAY_MS = 800;
-const COLLABORATOR_SEARCH_DELAY_MS = 300;
 
 interface DocResponse {
   content: string;
   canManageCollaborators: boolean;
-}
-
-interface CollaboratorOption {
-  id: number;
-  name: string;
-  email: string | null;
-  avatarUrl: string | null;
 }
 
 interface DocCollaborator {
@@ -40,9 +32,7 @@ export function MdDocEditorPage() {
   const [collaboratorVisible, setCollaboratorVisible] = useState(false);
   const [collaboratorSaving, setCollaboratorSaving] = useState(false);
   const [collaboratorIds, setCollaboratorIds] = useState<number[]>([]);
-  const [collaboratorOptions, setCollaboratorOptions] = useState<CollaboratorOption[]>([]);
-  const collaboratorSearchTimer = useRef<number | null>(null);
-  const collaboratorLabelCache = useRef(new Map<number, CollaboratorOption>());
+  const [collaboratorPresets, setCollaboratorPresets] = useState<PersonOption[]>([]);
   const docIdRef = useRef(id && id !== "new" ? id : "");
   const serverIdRef = useRef(id && id !== "new" ? id : "");
   const contentRef = useRef("");
@@ -175,70 +165,28 @@ export function MdDocEditorPage() {
     [flushLocalDraft]
   );
 
-  useEffect(() => {
-    return () => {
-      if (collaboratorSearchTimer.current !== null) {
-        window.clearTimeout(collaboratorSearchTimer.current);
-      }
-    };
+  const fetchCollaboratorOptions = useCallback(async (keyword: string) => {
+    return get<PersonOption[]>("/md-docs/collaborator-candidates", {
+      q: keyword || undefined,
+    });
   }, []);
-
-  const mergeCachedOptions = useCallback((options: CollaboratorOption[]) => {
-    const merged = [...options];
-    for (const cached of collaboratorLabelCache.current.values()) {
-      if (!merged.some((option) => option.id === cached.id)) merged.push(cached);
-    }
-    return merged;
-  }, []);
-
-  const loadCollaboratorOptions = useCallback(
-    async (keyword?: string) => {
-      const options = await get<CollaboratorOption[]>("/md-docs/collaborator-candidates", {
-        q: keyword || undefined,
-      });
-      setCollaboratorOptions(mergeCachedOptions(options));
-    },
-    [mergeCachedOptions]
-  );
 
   const openCollaboratorModal = async () => {
     if (isNew || !id) return;
     try {
-      const [current] = await Promise.all([
-        get<DocCollaborator[]>(`/md-docs/${id}/collaborators`),
-        loadCollaboratorOptions(),
-      ]);
-      for (const item of current) {
-        collaboratorLabelCache.current.set(item.userId, {
+      const current = await get<DocCollaborator[]>(`/md-docs/${id}/collaborators`);
+      setCollaboratorIds(current.map((item) => item.userId));
+      setCollaboratorPresets(
+        current.map((item) => ({
           id: item.userId,
           name: item.name,
-          email: null,
           avatarUrl: item.avatarUrl,
-        });
-      }
-      setCollaboratorIds(current.map((item) => item.userId));
-      setCollaboratorOptions((prev) => mergeCachedOptions(prev));
+        }))
+      );
       setCollaboratorVisible(true);
     } catch (error) {
       Notification.error({ content: error instanceof Error ? error.message : "加载文档编辑权限失败" });
     }
-  };
-
-  const handleCollaboratorChange = (value: (string | number)[]) => {
-    const ids = value.map(Number);
-    setCollaboratorIds(ids);
-    for (const option of collaboratorOptions) {
-      if (ids.includes(option.id)) collaboratorLabelCache.current.set(option.id, option);
-    }
-  };
-
-  const handleCollaboratorSearch = (keyword: string) => {
-    if (collaboratorSearchTimer.current !== null) {
-      window.clearTimeout(collaboratorSearchTimer.current);
-    }
-    collaboratorSearchTimer.current = window.setTimeout(() => {
-      loadCollaboratorOptions(keyword).catch(() => Notification.error({ content: "搜索用户失败" }));
-    }, COLLABORATOR_SEARCH_DELAY_MS);
   };
 
   const saveCollaborators = async () => {
@@ -322,21 +270,12 @@ export function MdDocEditorPage() {
         onCancel={() => setCollaboratorVisible(false)}
         unmountOnExit
       >
-        <Select
-          mode="multiple"
-          placeholder="搜索并选择人员"
+        <PersonSelect
           value={collaboratorIds}
-          options={collaboratorOptions.map((user) => ({
-            label: <PersonName name={user.name} avatarUrl={user.avatarUrl} />,
-            value: user.id,
-          }))}
-          renderFormat={(_option, value) => {
-            const user = collaboratorOptions.find((item) => item.id === Number(value));
-            return user ? <PersonName name={user.name} avatarUrl={user.avatarUrl} size={18} /> : String(value);
-          }}
-          filterOption={false}
-          onSearch={handleCollaboratorSearch}
-          onChange={handleCollaboratorChange}
+          onChange={setCollaboratorIds}
+          placeholder="搜索并选择人员"
+          fetchOptions={fetchCollaboratorOptions}
+          presetLabels={collaboratorPresets}
         />
       </Modal>
     </div>

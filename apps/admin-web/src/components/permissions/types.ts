@@ -71,14 +71,6 @@ export interface RoleOption {
   isSystem: boolean;
 }
 
-export interface UserOption {
-  id: number;
-  name: string;
-  nickname?: string | null;
-  email?: string | null;
-  status?: string;
-}
-
 export type PermissionTreeNodeType = "directory" | "menu" | "page" | "tab" | "button";
 
 export interface PermissionTreeNode {

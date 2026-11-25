@@ -2,7 +2,7 @@
  * 用户组 Tab —— 用户组 CRUD + 成员管理 + 角色挂钩。
  * 列表结构对齐 SampleListPage（筛选网格 → 操作行 → Spin 列表 + 独立分页 → 右侧抽屉）。
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Button,
   Descriptions,
@@ -31,13 +31,13 @@ import {
   IconUser,
 } from "@arco-design/web-react/icon";
 import { del, get, post, put } from "../../api/client";
+import { PersonSelect, type PersonOption } from "../PersonSelect";
 import type {
   RoleOption,
   UserGroupItem,
   UserGroupMemberItem,
   UserGroupMemberPageData,
   UserGroupPageData,
-  UserOption,
 } from "./types";
 
 type DrawerMode = "create" | "edit" | "detail" | "members" | "roles";
@@ -103,8 +103,6 @@ export function UserGroupTab() {
   const [memberTotal, setMemberTotal] = useState(0);
   const [memberLoading, setMemberLoading] = useState(false);
   const [memberIds, setMemberIds] = useState<number[]>([]);
-  const [userOptions, setUserOptions] = useState<UserOption[]>([]);
-  const [memberKeyword, setMemberKeyword] = useState("");
 
   // 角色抽屉
   const [roleOptions, setRoleOptions] = useState<RoleOption[]>([]);
@@ -138,17 +136,18 @@ export function UserGroupTab() {
       .catch(() => setRoleOptions([]));
   }, []);
 
-  const loadMembers = useCallback(async (groupId: number, currentPage: number, size: number, search: string) => {
+  const loadMembers = useCallback(async (groupId: number, currentPage: number, size: number, syncSelection = false) => {
     setMemberLoading(true);
     try {
       const result = await get<UserGroupMemberPageData>(`/user-groups/${groupId}/members`, {
         page: currentPage,
         pageSize: size,
-        keyword: search || undefined,
       });
       setMembers(result.list);
       setMemberTotal(result.total);
-      setMemberIds(result.list.map((item) => item.id));
+      if (syncSelection) {
+        setMemberIds(result.list.map((item) => item.id));
+      }
     } catch (error) {
       Notification.error({ title: "失败", content: error instanceof Error ? error.message : "成员加载失败" });
     } finally {
@@ -156,18 +155,16 @@ export function UserGroupTab() {
     }
   }, []);
 
-  const loadUserOptions = useCallback(async (search: string) => {
-    try {
-      const result = await get<{ list: UserOption[] }>("/users", {
-        page: 1,
-        pageSize: 50,
-        keyword: search || undefined,
-      });
-      setUserOptions(result.list);
-    } catch {
-      setUserOptions([]);
-    }
-  }, []);
+  const memberPresets = useMemo<PersonOption[]>(
+    () =>
+      members.map((item) => ({
+        id: item.id,
+        name: item.name,
+        email: item.email,
+        avatarUrl: item.avatarUrl,
+      })),
+    [members]
+  );
 
   const handleSearch = () => {
     setKeyword(inputValue);
@@ -187,9 +184,7 @@ export function UserGroupTab() {
     if (mode === "detail") return;
     if (mode === "members" && record) {
       setMemberPage(1);
-      setMemberKeyword("");
-      void loadMembers(record.id, 1, DEFAULT_PAGE_SIZE, "");
-      void loadUserOptions("");
+      void loadMembers(record.id, 1, DEFAULT_PAGE_SIZE, true);
       return;
     }
     if (mode === "roles" && record) {
@@ -437,11 +432,10 @@ export function UserGroupTab() {
     },
   ];
 
-  const memberNameById = new Map(userOptions.map((u) => [u.id, u.name]));
-  for (const m of members) memberNameById.set(m.id, m.name);
+  const memberNameById = new Map(members.map((m) => [m.id, m.name]));
 
-  const handleChangeMembers = (keys: (string | number)[]) => {
-    const next = keys as number[];
+  const handleChangeMembers = (ids: number[]) => {
+    const next = ids;
     const protectedIds = new Set<number>();
     for (const [id, name] of memberNameById) {
       if (PROTECTED_MEMBER_NAMES.has(name)) protectedIds.add(id);
@@ -596,33 +590,13 @@ export function UserGroupTab() {
           </Form>
         ) : isMemberDrawer ? (
           <div className="flex flex-col gap-3">
-            <Input
-              placeholder="搜索姓名 / 邮箱后从下方选择"
-              allowClear
-              value={memberKeyword}
-              onChange={(value) => {
-                setMemberKeyword(value);
-                void loadUserOptions(value);
-              }}
-            />
-            <Select
-              mode="multiple"
-              placeholder="选择成员（可搜索）"
-              style={{ width: "100%" }}
+            <PersonSelect
               value={memberIds}
               onChange={handleChangeMembers}
-              filterOption={false}
-              showSearch
-              onSearch={(value) => void loadUserOptions(value)}
+              placeholder="搜索姓名 / 别称 / 邮箱添加成员"
               loading={memberLoading}
-            >
-              {userOptions.map((user) => (
-                <Select.Option key={user.id} value={user.id}>
-                  {user.name}
-                  {user.email ? `（${user.email}）` : ""}
-                </Select.Option>
-              ))}
-            </Select>
+              presetLabels={memberPresets}
+            />
             <div className="text-sm font-medium text-gray-800">当前成员</div>
             <Spin loading={memberLoading} dot>
               <Table rowKey="id" columns={memberColumns} data={members} pagination={false} scroll={{ x: 520 }} />
@@ -638,12 +612,12 @@ export function UserGroupTab() {
                 onChange={(currentPage, currentSize) => {
                   setMemberPage(currentPage);
                   setMemberPageSize(currentSize);
-                  if (drawerRecord) void loadMembers(drawerRecord.id, currentPage, currentSize, memberKeyword);
+                  if (drawerRecord) void loadMembers(drawerRecord.id, currentPage, currentSize);
                 }}
                 onPageSizeChange={(size) => {
                   setMemberPageSize(size);
                   setMemberPage(1);
-                  if (drawerRecord) void loadMembers(drawerRecord.id, 1, size, memberKeyword);
+                  if (drawerRecord) void loadMembers(drawerRecord.id, 1, size);
                 }}
               />
             </div>
