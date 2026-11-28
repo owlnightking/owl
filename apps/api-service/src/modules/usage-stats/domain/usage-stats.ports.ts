@@ -51,6 +51,7 @@ export interface UsageTopItemData {
 export interface UsageTopUserItemData {
   userId: number;
   name: string;
+  nickname: string | null;
   avatar72: string | null;
   pageviews: number;
   durationMs: number;
@@ -59,15 +60,15 @@ export interface UsageTopUserItemData {
 export interface UsageTopDwellItemData {
   userId: number;
   name: string;
+  nickname: string | null;
   avatar72: string | null;
   page: string;
   durationMs: number;
 }
 
-export interface UsageDimensionsData {
-  apps: string[];
-  modules: string[];
-  pages: string[];
+export interface UsageDimensionTreeData {
+  app: string;
+  modules: { module: string; pages: string[] }[];
 }
 
 export interface UsageOverviewData {
@@ -78,7 +79,7 @@ export interface UsageOverviewData {
   topActions: UsageTopItemData[];
   topUsers: UsageTopUserItemData[];
   topDwell: UsageTopDwellItemData[];
-  dimensions: UsageDimensionsData;
+  dimensionTree: UsageDimensionTreeData[];
 }
 
 export interface UsageStatsRepositoryPort {

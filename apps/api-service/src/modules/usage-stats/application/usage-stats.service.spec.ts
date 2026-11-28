@@ -27,7 +27,7 @@ function buildService() {
       dailyTrend: [],
       topPages: [],
       topActions: [],
-      dimensions: { apps: [], modules: [], pages: [] },
+      dimensionTree: [],
     }),
   } as unknown as UsageStatsRepositoryPort & {
     insert: ReturnType<typeof vi.fn>;

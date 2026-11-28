@@ -44,11 +44,11 @@ export function UsageHeatmap({ cells }: UsageHeatmapProps) {
   const max = cells.reduce((peak, cell) => Math.max(peak, cell.count), 0);
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex w-full flex-col gap-2">
       <div className="flex items-center gap-1">
         <span className="w-8 shrink-0" />
         {HOURS.map((hour) => (
-          <span key={hour} className="w-5 text-center text-[10px] text-gray-400">
+          <span key={hour} className="flex-1 text-center text-[10px] text-gray-400">
             {hour % 3 === 0 ? hour : ""}
           </span>
         ))}
@@ -62,7 +62,7 @@ export function UsageHeatmap({ cells }: UsageHeatmapProps) {
               <div
                 key={hour}
                 title={`${WEEKDAY_LABELS[day]} ${hour}:00 · ${count} 次`}
-                className={`h-5 w-5 rounded-sm ${heatLevel(count, max)}`}
+                className={`h-5 min-w-0 flex-1 rounded-sm ${heatLevel(count, max)}`}
               />
             );
           })}

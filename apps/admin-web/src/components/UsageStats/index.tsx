@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Button, Card, DatePicker, Empty, Grid, Select, Spin, Statistic, Tooltip } from "@arco-design/web-react";
+import { Button, Card, Cascader, Empty, Grid, Spin, Statistic, Tooltip } from "@arco-design/web-react";
 import { IconRefresh } from "@arco-design/web-react/icon";
 import {
   Legend,
@@ -17,32 +17,38 @@ import {
 import colors from "tailwindcss/colors";
 import { USAGE_APPS, type UsageOverviewResult } from "@owl/shared";
 import { fetchUsageOverview } from "../../api/usage-stats";
+import { DateRangeWithShortcuts } from "../DateRangeWithShortcuts";
 import { UsageHeatmap } from "./UsageHeatmap";
 
 const { Row, Col } = Grid;
 
-const RANGE_PLACEHOLDER = ["开始日期", "结束日期"];
-
 const APP_LABELS: Record<string, string> = Object.fromEntries(USAGE_APPS.map((item) => [item.app, item.label]));
 
-// 横柱图轴标签（头像 + 人名）占位尺寸与行高
-const USER_TICK_LABEL_WIDTH = 150;
-const DWELL_TICK_LABEL_WIDTH = 190;
+// 横柱图轴标签（头像 + 人名 + 别名）占位尺寸与行高
+const USER_TICK_LABEL_WIDTH = 180;
+const DWELL_TICK_LABEL_WIDTH = 210;
 const USAGE_TICK_ROW_HEIGHT = 30;
-const USAGE_BAR_SIZE = 14;
+const USAGE_BAR_SIZE = 10;
+const HALF_CARD_BAR_SIZE = 16;
 const CHART_TICK_FONT_SIZE = 11;
 
 interface UsageAxisRow {
   name: string;
+  nickname: string | null;
   avatar72: string | null;
   page?: string;
   /** 悬浮补充信息（如累计停留） */
   hint?: string;
 }
 
+function displayName(row: { name: string; nickname?: string | null }): string {
+  return row.nickname && row.nickname !== row.name ? `${row.name}（${row.nickname}）` : row.name;
+}
+
 /**
- * 横柱图 Y 轴刻度：圆形飞书头像 + 人名（停留榜附页面名），贴住轴线左对齐成列。
- * 用原生 SVG 元素渲染，避免 foreignObject 的 HTML 命名空间类型问题。
+ * 横柱图 Y 轴刻度：圆形飞书头像 + 人名（别名，停留榜附页面名）。
+ * 用原生 SVG 元素渲染，避免 foreignObject 的 HTML 命名空间类型问题；
+ * left 夹到 0 防止头像被 SVG 视口裁掉。
  */
 function renderUsageAxisTick(rows: Map<string, UsageAxisRow>, labelWidth: number, idPrefix: string) {
   return function UsageAxisTick(props: YAxisTickContentProps) {
@@ -50,7 +56,7 @@ function renderUsageAxisTick(rows: Map<string, UsageAxisRow>, labelWidth: number
     if (!row) return null;
     const x = Number(props.x);
     const y = Number(props.y);
-    const left = x - labelWidth;
+    const left = Math.max(0, x - labelWidth);
     const clipId = `${idPrefix}-avatar-${props.index}`;
     return (
       <g>
@@ -78,7 +84,7 @@ function renderUsageAxisTick(rows: Map<string, UsageAxisRow>, labelWidth: number
           </g>
         )}
         <text x={left + 28} y={y + 4} className="fill-gray-700 text-xs">
-          {row.name}
+          {displayName(row)}
           {row.page ? (
             <tspan className="fill-gray-400" dx="6">
               {row.page}
@@ -108,20 +114,6 @@ function defaultRange(): string[] {
   return [formatLocalDate(from), formatLocalDate(to)];
 }
 
-/** RangePicker 回调可能是字符串数组，也可能是 dayjs 对象，统一归一成 YYYY-MM-DD */
-function toDateString(value: unknown): string | undefined {
-  if (typeof value === "string" && value) return value;
-  if (value && typeof value === "object" && "format" in value) {
-    return (value as { format: (pattern: string) => string }).format("YYYY-MM-DD");
-  }
-  return undefined;
-}
-
-function toRangeStrings(values: unknown): string[] {
-  if (!Array.isArray(values)) return [];
-  return values.map((item) => toDateString(item) ?? "").filter(Boolean);
-}
-
 function formatDuration(ms: number): string {
   if (ms <= 0) return "0s";
   const totalSeconds = Math.round(ms / 1000);
@@ -141,8 +133,8 @@ function SummaryCard({ title, value, suffix }: { title: string; value: number | 
 
 /**
  * 系统使用统计面板（公共展示组件）：
- * 三级筛选（业务模块 → 模块 → 页面）+ 时间范围，
- * 覆盖指标卡、时段热力图、每日趋势、高频页面与高频操作。
+ * 级联筛选（业务模块 → 模块 → 页面）+ 日期范围与快捷区间，
+ * 覆盖指标卡、时段热力图、使用/停留榜单、高频页面/操作与每日趋势。
  */
 export function UsageStats() {
   const [filters, setFilters] = useState<UsageFilters>({});
@@ -171,16 +163,12 @@ export function UsageStats() {
     void load();
   }, [load]);
 
-  const handleAppChange = (value: string | undefined) => {
-    setFilters({ app: value, module: undefined, page: undefined });
-  };
-
-  const handleModuleChange = (value: string | undefined) => {
-    setFilters((prev) => ({ ...prev, module: value, page: undefined }));
-  };
-
-  const handlePageChange = (value: string | undefined) => {
-    setFilters((prev) => ({ ...prev, page: value }));
+  const handleCascaderChange = (value: (string | string[])[]) => {
+    // 单选模式下每层是 string；类型联合为兼容多选重载，逐层取末级字符串
+    const path = value
+      .map((item) => (Array.isArray(item) ? item[item.length - 1] : item))
+      .filter((item): item is string => Boolean(item));
+    setFilters({ app: path[0], module: path[1], page: path[2] });
   };
 
   const handleReset = () => {
@@ -195,17 +183,33 @@ export function UsageStats() {
   const topDwell = data?.topDwell ?? [];
   const summary = data?.summary;
 
+  const cascaderOptions = (data?.dimensionTree ?? []).map((appNode) => ({
+    value: appNode.app,
+    label: APP_LABELS[appNode.app] ?? appNode.app,
+    children: appNode.modules.map((moduleNode) => ({
+      value: moduleNode.module,
+      label: moduleNode.module,
+      children: moduleNode.pages.map((page) => ({ value: page, label: page })),
+    })),
+  }));
+  const cascaderValue = [filters.app, filters.module, filters.page].filter((item): item is string => Boolean(item));
+
   const userRowMap = new Map<string, UsageAxisRow>(
     topUsers.map((user) => [
       String(user.userId),
-      { name: user.name, avatar72: user.avatar72, hint: `停留 ${formatDuration(user.durationMs)}` },
+      {
+        name: user.name,
+        nickname: user.nickname,
+        avatar72: user.avatar72,
+        hint: `停留 ${formatDuration(user.durationMs)}`,
+      },
     ])
   );
   const userBarData = topUsers.map((user) => ({ key: String(user.userId), value: user.pageviews }));
   const dwellRowMap = new Map<string, UsageAxisRow>(
     topDwell.map((item) => [
       `${item.userId}|${item.page}`,
-      { name: item.name, avatar72: item.avatar72, page: item.page },
+      { name: item.name, nickname: item.nickname, avatar72: item.avatar72, page: item.page },
     ])
   );
   const dwellBarData = topDwell.map((item) => ({
@@ -219,59 +223,19 @@ export function UsageStats() {
         <h1 className="text-xl font-semibold">使用统计</h1>
       </div>
 
-      {/* 三级筛选 + 时间范围：业务模块 → 模块 → 页面 级联，改动即时生效 */}
-      <div className="grid grid-cols-4 gap-3">
-        <Select
-          placeholder="业务模块"
+      {/* 级联筛选（业务模块 → 模块 → 页面）+ 日期范围快捷区间，改动即时生效 */}
+      <div className="flex items-center justify-between gap-3">
+        <Cascader
+          style={{ width: 360 }}
+          placeholder="业务模块 / 模块 / 页面"
           allowClear
-          style={{ width: "100%" }}
-          value={filters.app}
-          onChange={handleAppChange}
-        >
-          {(data?.dimensions.apps ?? []).map((app) => (
-            <Select.Option key={app} value={app}>
-              {APP_LABELS[app] ?? app}
-            </Select.Option>
-          ))}
-        </Select>
-        <Select
-          placeholder="模块"
-          allowClear
-          style={{ width: "100%" }}
-          value={filters.module}
-          onChange={handleModuleChange}
-        >
-          {(data?.dimensions.modules ?? []).map((module) => (
-            <Select.Option key={module} value={module}>
-              {module}
-            </Select.Option>
-          ))}
-        </Select>
-        <Select
-          placeholder="页面"
-          allowClear
-          style={{ width: "100%" }}
-          value={filters.page}
-          onChange={handlePageChange}
-        >
-          {(data?.dimensions.pages ?? []).map((page) => (
-            <Select.Option key={page} value={page}>
-              {page}
-            </Select.Option>
-          ))}
-        </Select>
-        <div className="col-start-4 flex items-center justify-end gap-2">
-          <DatePicker.RangePicker
-            style={{ width: "100%" }}
-            allowClear={false}
-            format="YYYY-MM-DD"
-            placeholder={RANGE_PLACEHOLDER}
-            value={range}
-            onChange={(values: unknown) => {
-              const next = toRangeStrings(values);
-              if (next.length === 2) setRange(next);
-            }}
-          />
+          changeOnSelect
+          value={cascaderValue}
+          options={cascaderOptions}
+          onChange={(value: (string | string[])[]) => handleCascaderChange(value)}
+        />
+        <div className="flex items-center gap-2">
+          <DateRangeWithShortcuts value={range} onChange={setRange} />
           <Tooltip content="重置">
             <Button icon={<IconRefresh />} onClick={handleReset} />
           </Tooltip>
@@ -300,83 +264,15 @@ export function UsageStats() {
               </Col>
             </Row>
 
+            {/* 热力图独占一行，格子随卡片宽度拉伸 */}
             <Card bordered title="使用时段热力图（星期 × 小时）">
               <UsageHeatmap cells={data.heatmap} />
             </Card>
 
-            <Row gutter={[16, 16]}>
-              <Col span={14}>
-                <Card bordered title="每日使用趋势">
-                  <ResponsiveContainer width="100%" height={260}>
-                    <LineChart data={trendData}>
-                      <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis dataKey="day" tick={{ fontSize: 11 }} />
-                      <YAxis allowDecimals={false} tick={{ fontSize: 11 }} width={40} />
-                      <ChartTooltip />
-                      <Legend />
-                      <Line
-                        type="monotone"
-                        dataKey="views"
-                        name="访问次数"
-                        stroke={colors.blue[500]}
-                        strokeWidth={2}
-                        dot={false}
-                      />
-                      <Line
-                        type="monotone"
-                        dataKey="users"
-                        name="活跃用户"
-                        stroke={colors.green[500]}
-                        strokeWidth={2}
-                        dot={false}
-                      />
-                    </LineChart>
-                  </ResponsiveContainer>
-                </Card>
-              </Col>
-              <Col span={10}>
-                <Card bordered title="高频页面 Top10">
-                  <ResponsiveContainer width="100%" height={260}>
-                    <BarChart data={topPages} layout="vertical" margin={{ left: 8 }}>
-                      <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
-                      <YAxis type="category" dataKey="name" width={120} tick={{ fontSize: 11 }} />
-                      <ChartTooltip />
-                      <Bar dataKey="count" name="访问次数" fill={colors.blue[500]} barSize={12} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </Card>
-              </Col>
-            </Row>
-
-            <Card bordered title="高频操作 Top10">
-              {topActions.length === 0 ? (
-                <div className="flex h-32 items-center justify-center">
-                  <Empty description="所选范围内暂无操作记录" />
-                </div>
-              ) : (
-                <ResponsiveContainer width="100%" height={220}>
-                  <BarChart data={topActions}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis
-                      dataKey="name"
-                      tick={{ fontSize: 11 }}
-                      interval={0}
-                      angle={-20}
-                      textAnchor="end"
-                      height={60}
-                    />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 11 }} width={40} />
-                    <ChartTooltip />
-                    <Bar dataKey="count" name="操作次数" fill={colors.green[500]} barSize={24} />
-                  </BarChart>
-                </ResponsiveContainer>
-              )}
-            </Card>
-
+            {/* 使用TOP | 页面停留 */}
             <Row gutter={[16, 16]}>
               <Col span={12}>
-                <Card bordered title="使用人 Top10">
+                <Card bordered className="h-full" title="使用TOP">
                   {topUsers.length === 0 ? (
                     <div className="flex h-32 items-center justify-center">
                       <Empty description="所选范围内暂无使用记录" />
@@ -397,7 +293,8 @@ export function UsageStats() {
                           labelFormatter={(label: unknown) => {
                             const row = userRowMap.get(String(label));
                             if (!row) return String(label);
-                            return row.hint ? `${row.name}（${row.hint}）` : row.name;
+                            const title = displayName(row);
+                            return row.hint ? `${title}（${row.hint}）` : title;
                           }}
                         />
                         <Bar
@@ -416,7 +313,7 @@ export function UsageStats() {
                 </Card>
               </Col>
               <Col span={12}>
-                <Card bordered title="页面停留 Top10">
+                <Card bordered className="h-full" title="页面停留 Top10">
                   {topDwell.length === 0 ? (
                     <div className="flex h-32 items-center justify-center">
                       <Empty description="所选范围内暂无停留记录" />
@@ -445,7 +342,7 @@ export function UsageStats() {
                         <ChartTooltip
                           labelFormatter={(label: unknown) => {
                             const row = dwellRowMap.get(String(label));
-                            return row ? `${row.name} · ${row.page ?? ""}` : String(label);
+                            return row ? `${displayName(row)} · ${row.page ?? ""}` : String(label);
                           }}
                         />
                         <Bar
@@ -464,6 +361,78 @@ export function UsageStats() {
                 </Card>
               </Col>
             </Row>
+
+            {/* 高频页面 | 高频操作 */}
+            <Row gutter={[16, 16]}>
+              <Col span={12}>
+                <Card bordered className="h-full" title="高频页面 Top10">
+                  <ResponsiveContainer width="100%" height={260}>
+                    <BarChart data={topPages} layout="vertical" margin={{ left: 8, right: 32 }}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis type="number" allowDecimals={false} tick={{ fontSize: CHART_TICK_FONT_SIZE }} />
+                      <YAxis type="category" dataKey="name" width={110} tick={{ fontSize: CHART_TICK_FONT_SIZE }} />
+                      <ChartTooltip />
+                      <Bar dataKey="count" name="访问次数" fill={colors.blue[500]} barSize={HALF_CARD_BAR_SIZE} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </Card>
+              </Col>
+              <Col span={12}>
+                <Card bordered className="h-full" title="高频操作 Top10">
+                  {topActions.length === 0 ? (
+                    <div className="flex h-32 items-center justify-center">
+                      <Empty description="所选范围内暂无操作记录" />
+                    </div>
+                  ) : (
+                    <ResponsiveContainer width="100%" height={260}>
+                      <BarChart data={topActions} margin={{ top: 8, right: 16, bottom: 8 }}>
+                        <CartesianGrid strokeDasharray="3 3" />
+                        <XAxis
+                          dataKey="name"
+                          tick={{ fontSize: CHART_TICK_FONT_SIZE }}
+                          interval={0}
+                          angle={-20}
+                          textAnchor="end"
+                          height={60}
+                        />
+                        <YAxis allowDecimals={false} tick={{ fontSize: CHART_TICK_FONT_SIZE }} width={40} />
+                        <ChartTooltip />
+                        <Bar dataKey="count" name="操作次数" fill={colors.green[500]} barSize={HALF_CARD_BAR_SIZE} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  )}
+                </Card>
+              </Col>
+            </Row>
+
+            {/* 每日趋势独占一行 */}
+            <Card bordered title="每日使用趋势">
+              <ResponsiveContainer width="100%" height={280}>
+                <LineChart data={trendData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="day" tick={{ fontSize: CHART_TICK_FONT_SIZE }} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: CHART_TICK_FONT_SIZE }} width={40} />
+                  <ChartTooltip />
+                  <Legend />
+                  <Line
+                    type="monotone"
+                    dataKey="views"
+                    name="访问次数"
+                    stroke={colors.blue[500]}
+                    strokeWidth={2}
+                    dot={false}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="users"
+                    name="活跃用户"
+                    stroke={colors.green[500]}
+                    strokeWidth={2}
+                    dot={false}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </Card>
           </div>
         )}
       </Spin>

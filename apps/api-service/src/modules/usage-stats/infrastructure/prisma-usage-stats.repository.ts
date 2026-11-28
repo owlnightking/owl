@@ -31,7 +31,7 @@ export class PrismaUsageStatsRepository implements UsageStatsRepositoryPort {
   }
 
   async overview(filter: UsageOverviewFilter): Promise<UsageOverviewData> {
-    const [summary, heatmap, dailyTrend, topPages, topActions, topUsers, topDwell, dimensions] = await Promise.all([
+    const [summary, heatmap, dailyTrend, topPages, topActions, topUsers, topDwell, dimensionTree] = await Promise.all([
       this.loadSummary(filter),
       this.loadHeatmap(filter),
       this.loadDailyTrend(filter),
@@ -39,7 +39,7 @@ export class PrismaUsageStatsRepository implements UsageStatsRepositoryPort {
       this.loadTopActions(filter),
       this.loadTopUsers(filter),
       this.loadTopDwell(filter),
-      this.loadDimensions(filter),
+      this.loadDimensionTree(filter),
     ]);
     return {
       summary,
@@ -49,7 +49,7 @@ export class PrismaUsageStatsRepository implements UsageStatsRepositoryPort {
       topActions,
       topUsers,
       topDwell,
-      dimensions,
+      dimensionTree,
     };
   }
 
@@ -189,6 +189,7 @@ export class PrismaUsageStatsRepository implements UsageStatsRepositoryPort {
       return {
         userId: row.userId,
         name: user?.name ?? "未知用户",
+        nickname: user?.nickname ?? null,
         avatar72: user?.avatar72 ?? null,
         pageviews: row.pageviews,
         durationMs: row.durationMs,
@@ -225,6 +226,7 @@ export class PrismaUsageStatsRepository implements UsageStatsRepositoryPort {
       return {
         userId: row.userId,
         name: user?.name ?? "未知用户",
+        nickname: user?.nickname ?? null,
         avatar72: user?.avatar72 ?? null,
         page: row.page,
         durationMs: row.durationMs,
@@ -234,54 +236,49 @@ export class PrismaUsageStatsRepository implements UsageStatsRepositoryPort {
 
   private async loadUsers(ids: number[]) {
     if (ids.length === 0) {
-      return new Map<number, { name: string; avatar72: string | null }>();
+      return new Map<number, { name: string; nickname: string | null; avatar72: string | null }>();
     }
     const users = await this.prisma.user.findMany({
       where: { id: { in: ids }, deletedAt: null },
-      select: { id: true, name: true, avatar72: true },
+      select: { id: true, name: true, nickname: true, avatar72: true },
     });
-    return new Map(users.map((user) => [user.id, { name: user.name, avatar72: user.avatar72 }]));
+    return new Map(
+      users.map((user) => [user.id, { name: user.name, nickname: user.nickname, avatar72: user.avatar72 }])
+    );
   }
 
-  /** 维度级联：apps 不受 app 筛选影响，modules 受 app 影响，pages 受 app+module 影响 */
-  private async loadDimensions(filter: UsageOverviewFilter): Promise<{
-    apps: string[];
-    modules: string[];
-    pages: string[];
-  }> {
-    const range = { createdAt: { gte: filter.from, lt: filter.to }, deletedAt: null };
-    const [apps, modules, pages] = await Promise.all([
-      this.prisma.usageEvent.findMany({
-        where: range,
-        distinct: ["app"],
-        select: { app: true },
-        orderBy: { app: "asc" },
-      }),
-      this.prisma.usageEvent.findMany({
-        where: {
-          ...range,
-          ...(filter.app ? { app: filter.app } : {}),
-        },
-        distinct: ["module"],
-        select: { module: true },
-        orderBy: { module: "asc" },
-      }),
-      this.prisma.usageEvent.findMany({
-        where: {
-          ...range,
-          ...(filter.app ? { app: filter.app } : {}),
-          ...(filter.module ? { module: filter.module } : {}),
-        },
-        distinct: ["page"],
-        select: { page: true },
-        orderBy: { page: "asc" },
-      }),
-    ]);
-    return {
-      apps: apps.map((row) => row.app),
-      modules: modules.map((row) => row.module),
-      pages: pages.map((row) => row.page),
-    };
+  /**
+   * 级联筛选树：只按时间窗取 app/module/page 全组合，不受当前 app/module/page 筛选影响
+   * （级联控件需要展示完整层级，筛选只作用于统计数据）。
+   */
+  private async loadDimensionTree(filter: UsageOverviewFilter) {
+    const rows = await this.prisma.$queryRaw<Array<{ app: string; module: string; page: string }>>(
+      Prisma.sql`
+        SELECT DISTINCT "app", "module", "page"
+        FROM "usage_event"
+        WHERE "deleted_at" IS NULL
+          AND "created_at" >= ${filter.from}
+          AND "created_at" < ${filter.to}
+        ORDER BY "app", "module", "page"
+      `
+    );
+    const tree: Array<{ app: string; modules: Array<{ module: string; pages: string[] }> }> = [];
+    for (const row of rows) {
+      let appEntry = tree.find((item) => item.app === row.app);
+      if (!appEntry) {
+        appEntry = { app: row.app, modules: [] };
+        tree.push(appEntry);
+      }
+      let moduleEntry = appEntry.modules.find((item) => item.module === row.module);
+      if (!moduleEntry) {
+        moduleEntry = { module: row.module, pages: [] };
+        appEntry.modules.push(moduleEntry);
+      }
+      if (!moduleEntry.pages.includes(row.page)) {
+        moduleEntry.pages.push(row.page);
+      }
+    }
+    return tree;
   }
 
   private optionalEq(column: "app" | "module" | "page", value?: string) {

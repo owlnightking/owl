@@ -19,6 +19,11 @@
 #
 # 所有问题均为 ERROR 级别，存在即 exit 1（阻断提交）
 
+# 实现约定：每条规则只跑一次 grep/awk（结果存变量后用 while read 迭代），
+# 不要写成「每文件一次进程替换」的嵌套循环——macOS bash 3.2 上进程数一多会 SIGABRT
+# （与 check-frontend-rules.sh 同因，实测本脚本旧写法间歇退出码 134）。
+# 所有 grep 必须带 -H：多文件匹配统一输出 file:line:content，便于回拆文件名。
+
 set -u
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -35,18 +40,8 @@ check_schema() {
     error "$SCHEMA" "schema 文件不存在"
     return
   fi
-  while IFS=$'\t' read -r kind model; do
-    [ -z "$kind" ] && continue
-    if [ "$kind" = "ID" ]; then
-      error "$SCHEMA" "模型 $model 缺少 id Int @id @default(autoincrement())"
-    elif [ "$kind" = "DEL" ]; then
-      error "$SCHEMA" "模型 $model 缺少 deletedAt DateTime? @db.Timestamp(0) @map(\"deleted_at\")（软删除）"
-    elif [ "$kind" = "CREATED" ]; then
-      error "$SCHEMA" "模型 $model 缺少 createdAt DateTime @db.Timestamp(0) @default(now()) @map(\"created_at\")"
-    elif [ "$kind" = "UPDATED" ]; then
-      error "$SCHEMA" "模型 $model 缺少 updatedAt DateTime @db.Timestamp(0) @default(now()) @updatedAt @map(\"updated_at\")"
-    fi
-  done < <(awk '
+  local schema_issues
+  schema_issues="$(awk '
     /^model[[:space:]]/ { name=$2; body=""; inmodel=1 }
     inmodel { body=body $0 "\n" }
     inmodel && /^}/ {
@@ -60,7 +55,20 @@ check_schema() {
       if (!hasUpdated) print "UPDATED\t" name
       inmodel=0
     }
-  ' "$SCHEMA")
+  ' "$SCHEMA")"
+  local kind model
+  while IFS=$'\t' read -r kind model; do
+    [ -z "$kind" ] && continue
+    if [ "$kind" = "ID" ]; then
+      error "$SCHEMA" "模型 $model 缺少 id Int @id @default(autoincrement())"
+    elif [ "$kind" = "DEL" ]; then
+      error "$SCHEMA" "模型 $model 缺少 deletedAt DateTime? @db.Timestamp(0) @map(\"deleted_at\")（软删除）"
+    elif [ "$kind" = "CREATED" ]; then
+      error "$SCHEMA" "模型 $model 缺少 createdAt DateTime @db.Timestamp(0) @default(now()) @map(\"created_at\")"
+    elif [ "$kind" = "UPDATED" ]; then
+      error "$SCHEMA" "模型 $model 缺少 updatedAt DateTime @db.Timestamp(0) @default(now()) @updatedAt @map(\"updated_at\")"
+    fi
+  done <<< "$schema_issues"
 }
 
 # 3. 禁止 Prisma 硬删除
@@ -69,10 +77,14 @@ HARD_DELETE_ALLOWLIST=(
   "apps/cron-service/src/modules/feishu-sync/infrastructure/prisma-department.repository.ts"
 )
 check_hard_delete() {
-  local files file allowed
+  local files matches match file line allowed allow_path
   files="$(find apps/api-service/src apps/cron-service/src packages/database/src -name '*.ts' 2>/dev/null | grep -v generated | grep -v node_modules || true)"
-  while IFS= read -r file; do
-    [ -z "$file" ] && continue
+  [ -z "$files" ] && return
+  matches="$(grep -nHE '(prisma|tx)\.[A-Za-z0-9_]+\.[A-Za-z0-9_]*[Dd]elete(Many)?\(' $files 2>/dev/null || true)"
+  while IFS= read -r match; do
+    [ -z "$match" ] && continue
+    file="${match%%:*}"
+    line="${match#*:}"
     allowed=0
     for allow_path in "${HARD_DELETE_ALLOWLIST[@]}"; do
       if [ "$file" = "$allow_path" ]; then
@@ -81,41 +93,39 @@ check_hard_delete() {
       fi
     done
     [ "$allowed" -eq 1 ] && continue
-    while IFS= read -r line; do
-      [ -z "$line" ] && continue
-      error "$file" "禁止硬删除（软删除请 update deletedAt）: $(echo "$line" | sed 's/^[0-9]*: *//')"
-    done < <(grep -nE '(prisma|tx)\.[A-Za-z0-9_]+\.[A-Za-z0-9_]*[Dd]elete(Many)?\(' "$file" 2>/dev/null)
-  done <<< "$files"
+    error "$file" "禁止硬删除（软删除请 update deletedAt）: $(echo "$line" | sed 's/^[0-9]*: *//')"
+  done <<< "$matches"
 }
 
 # 4. 详情/编辑/删除必须按 :id 路由
 check_route_id() {
-  local files
+  local files matches match file line param
   files="$(find apps/api-service/src apps/cron-service/src -name '*.controller.ts' 2>/dev/null | grep -v node_modules || true)"
-  while IFS= read -r file; do
-    [ -z "$file" ] && continue
-    while IFS= read -r line; do
-      [ -z "$line" ] && continue
-      local param
-      param="$(echo "$line" | sed -E 's/.*@(Get|Put|Delete)\(":([^"\/]+).*/\2/')"
-      if [ -n "$param" ] && [ "$param" != "id" ]; then
-        error "$file" "详情/编辑/删除路由必须用 :id（自增主键），检测到 :$param"
-      fi
-    done < <(grep -nE '@(Get|Put|Delete)\(":' "$file" 2>/dev/null)
-  done <<< "$files"
+  [ -z "$files" ] && return
+  matches="$(grep -nHE '@(Get|Put|Delete)\(":' $files 2>/dev/null || true)"
+  while IFS= read -r match; do
+    [ -z "$match" ] && continue
+    file="${match%%:*}"
+    line="${match#*:}"
+    param="$(echo "$line" | sed -E 's/.*@(Get|Put|Delete)\(":([^"\/]+).*/\2/')"
+    if [ -n "$param" ] && [ "$param" != "id" ]; then
+      error "$file" "详情/编辑/删除路由必须用 :id（自增主键），检测到 :$param"
+    fi
+  done <<< "$matches"
 }
 
 # 5. @Param("id") 必须经 ParseIntPipe
 check_param_pipe() {
-  local files
+  local files matches match file line
   files="$(find apps/api-service/src apps/cron-service/src -name '*.controller.ts' 2>/dev/null | grep -v node_modules || true)"
-  while IFS= read -r file; do
-    [ -z "$file" ] && continue
-    while IFS= read -r line; do
-      [ -z "$line" ] && continue
-      error "$file" "@Param(\"id\") 必须使用 ParseIntPipe 转 number: $(echo "$line" | sed 's/^[0-9]*: *//')"
-    done < <(grep -nE '@Param\("id"\)' "$file" 2>/dev/null)
-  done <<< "$files"
+  [ -z "$files" ] && return
+  matches="$(grep -nHE '@Param\("id"\)' $files 2>/dev/null || true)"
+  while IFS= read -r match; do
+    [ -z "$match" ] && continue
+    file="${match%%:*}"
+    line="${match#*:}"
+    error "$file" "@Param(\"id\") 必须使用 ParseIntPipe 转 number: $(echo "$line" | sed 's/^[0-9]*: *//')"
+  done <<< "$matches"
 }
 
 # 6. dev 环境 Swagger
@@ -132,7 +142,9 @@ check_swagger() {
 # 7. NestJS 三层：功能模块必须有 Module；含 Controller 必须有 Service
 check_nestjs_modules() {
   local roots="apps/api-service/src/modules apps/cron-service/src/modules"
-  local dir controllers services modules
+  local dirs dir controllers services modules
+  dirs="$(find $roots -mindepth 1 -maxdepth 1 -type d 2>/dev/null || true)"
+  [ -z "$dirs" ] && return
   while IFS= read -r dir; do
     [ -z "$dir" ] && continue
     modules="$(find "$dir" -maxdepth 1 -name '*.module.ts' 2>/dev/null | wc -l | tr -d ' ')"
@@ -144,42 +156,50 @@ check_nestjs_modules() {
     if [ "$controllers" -gt 0 ] && [ "$services" -eq 0 ]; then
       error "$dir" "含 Controller 但缺少 Service（*.service.ts）"
     fi
-  done < <(find $roots -mindepth 1 -maxdepth 1 -type d 2>/dev/null)
+  done <<< "$dirs"
 }
 
 # 8. Controller 层不得直连 Prisma / 手动 new Service
 check_controller_layer() {
-  local files
+  local files matches match file line
   files="$(find apps/api-service/src apps/cron-service/src -name '*.controller.ts' 2>/dev/null | grep -v node_modules || true)"
+  [ -z "$files" ] && return
   while IFS= read -r file; do
     [ -z "$file" ] && continue
     if grep -q 'DATABASE_CLIENT' "$file" 2>/dev/null; then
       error "$file" "Controller 禁止直连 Prisma（DATABASE_CLIENT），请下沉到 Service"
     fi
-    while IFS= read -r line; do
-      [ -z "$line" ] && continue
-      error "$file" "Controller 禁止手动 new Service，改用 Module 依赖注入: $(echo "$line" | sed 's/^[0-9]*: *//')"
-    done < <(grep -nE 'new [A-Za-z0-9_]+Service\(' "$file" 2>/dev/null)
   done <<< "$files"
+  matches="$(grep -nHE 'new [A-Za-z0-9_]+Service\(' $files 2>/dev/null || true)"
+  while IFS= read -r match; do
+    [ -z "$match" ] && continue
+    file="${match%%:*}"
+    line="${match#*:}"
+    error "$file" "Controller 禁止手动 new Service，改用 Module 依赖注入: $(echo "$line" | sed 's/^[0-9]*: *//')"
+  done <<< "$matches"
 }
 
 # 9. 统一返回格式：Controller 必须经 ok()/page()，禁止直接写响应
 check_response_format() {
-  local files
+  local files matches match file line
   files="$(find apps/api-service/src apps/cron-service/src -name '*.controller.ts' 2>/dev/null | grep -v node_modules || true)"
+  [ -z "$files" ] && return
   while IFS= read -r file; do
     [ -z "$file" ] && continue
     if ! grep -q 'common/response/api-response' "$file" 2>/dev/null; then
       error "$file" "Controller 必须通过 ok()/page() 统一返回格式"
     fi
+  done <<< "$files"
+  matches="$(grep -nHE '\.json\(|\.send\(' $files 2>/dev/null || true)"
+  while IFS= read -r match; do
+    [ -z "$match" ] && continue
+    file="${match%%:*}"
+    line="${match#*:}"
     case "$file" in
       */auth/*) continue ;;
     esac
-    while IFS= read -r line; do
-      [ -z "$line" ] && continue
-      error "$file" "禁止直接写响应（res.json/res.send），统一用 ok()/page(): $(echo "$line" | sed 's/^[0-9]*: *//')"
-    done < <(grep -nE '\.json\(|\.send\(' "$file" 2>/dev/null)
-  done <<< "$files"
+    error "$file" "禁止直接写响应（res.json/res.send），统一用 ok()/page(): $(echo "$line" | sed 's/^[0-9]*: *//')"
+  done <<< "$matches"
 }
 
 # 10. 列表与统计读查询必须过滤 deletedAt: null
@@ -187,19 +207,20 @@ check_response_format() {
 # 否则会把 `findMany({ where })` 这类正确写法误报。findUnique 不检查——软删除记录的恢复/重建
 # 流程必须能查到已删除行，属合法例外。
 check_soft_delete_filter() {
-  local files line file rest
+  local files results line file rest
   files="$(find apps/api-service/src apps/cron-service/src -name '*.repository.ts' 2>/dev/null | grep -v node_modules || true)"
   [ -z "$files" ] && return
   if ! command -v node >/dev/null 2>&1; then
     error "scripts/lib/check-soft-delete-filter.mjs" "node 不可用，读查询软删除过滤检查无法执行，不得静默跳过"
     return
   fi
+  results="$(node scripts/lib/check-soft-delete-filter.mjs $files 2>/dev/null || true)"
   while IFS= read -r line; do
     [ -z "$line" ] && continue
     file="${line%%:*}"
     rest="${line#*:}"
     error "$file" "读查询缺少 deletedAt: null 过滤（$(echo "$rest" | sed 's/^[0-9]*: *//')）"
-  done < <(node scripts/lib/check-soft-delete-filter.mjs $files 2>/dev/null)
+  done <<< "$results"
 }
 
 # 11. Swagger 注解：Controller 必须有 @ApiTags，每个路由必须有 @ApiOperation / 响应注解，含 DTO 必须有 @ApiProperty

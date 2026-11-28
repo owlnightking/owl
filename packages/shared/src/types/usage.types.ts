@@ -69,6 +69,8 @@ export interface UsageTopItem {
 export interface UsageTopUserItem {
   userId: number;
   name: string;
+  /** 飞书别名 */
+  nickname: string | null;
   avatar72: string | null;
   pageviews: number;
   durationMs: number;
@@ -78,15 +80,17 @@ export interface UsageTopUserItem {
 export interface UsageTopDwellItem {
   userId: number;
   name: string;
+  /** 飞书别名 */
+  nickname: string | null;
   avatar72: string | null;
   page: string;
   durationMs: number;
 }
 
-export interface UsageDimensions {
-  apps: string[];
-  modules: string[];
-  pages: string[];
+/** 级联筛选树：业务模块 → 模块 → 页面 */
+export interface UsageDimensionTree {
+  app: string;
+  modules: { module: string; pages: string[] }[];
 }
 
 export interface UsageOverviewResult {
@@ -97,5 +101,5 @@ export interface UsageOverviewResult {
   topActions: UsageTopItem[];
   topUsers: UsageTopUserItem[];
   topDwell: UsageTopDwellItem[];
-  dimensions: UsageDimensions;
+  dimensionTree: UsageDimensionTree[];
 }

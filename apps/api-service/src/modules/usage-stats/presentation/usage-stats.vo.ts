@@ -54,6 +54,9 @@ export class UsageTopUserVo {
   @ApiProperty({ description: "用户姓名", example: "张三" })
   name!: string;
 
+  @ApiProperty({ description: "飞书别名", nullable: true, example: "zhangsan" })
+  nickname!: string | null;
+
   @ApiProperty({ description: "飞书 72 尺寸头像", nullable: true })
   avatar72!: string | null;
 
@@ -71,6 +74,9 @@ export class UsageTopDwellVo {
   @ApiProperty({ description: "用户姓名", example: "张三" })
   name!: string;
 
+  @ApiProperty({ description: "飞书别名", nullable: true, example: "zhangsan" })
+  nickname!: string | null;
+
   @ApiProperty({ description: "飞书 72 尺寸头像", nullable: true })
   avatar72!: string | null;
 
@@ -81,15 +87,20 @@ export class UsageTopDwellVo {
   durationMs!: number;
 }
 
-export class UsageDimensionsVo {
-  @ApiProperty({ description: "业务模块列表", type: [String], example: ["admin-web"] })
-  apps!: string[];
+export class UsageDimensionModuleVo {
+  @ApiProperty({ description: "模块名", example: "系统管理" })
+  module!: string;
 
-  @ApiProperty({ description: "模块列表", type: [String], example: ["系统管理"] })
-  modules!: string[];
-
-  @ApiProperty({ description: "页面列表", type: [String], example: ["用户管理"] })
+  @ApiProperty({ description: "页面名列表", type: [String], example: ["用户管理"] })
   pages!: string[];
+}
+
+export class UsageDimensionTreeVo {
+  @ApiProperty({ description: "业务模块标识", example: "admin-web" })
+  app!: string;
+
+  @ApiProperty({ description: "模块及页面层级", type: [UsageDimensionModuleVo] })
+  modules!: UsageDimensionModuleVo[];
 }
 
 export class UsageOverviewVo {
@@ -114,8 +125,8 @@ export class UsageOverviewVo {
   @ApiProperty({ description: "页面停留 TopN（按 人 × 页面 累计时长）", type: [UsageTopDwellVo] })
   topDwell!: UsageTopDwellVo[];
 
-  @ApiProperty({ description: "筛选维度级联选项", type: UsageDimensionsVo })
-  dimensions!: UsageDimensionsVo;
+  @ApiProperty({ description: "级联筛选树（业务模块 → 模块 → 页面）", type: [UsageDimensionTreeVo] })
+  dimensionTree!: UsageDimensionTreeVo[];
 }
 
 export class UsageEventRecordedVo {
