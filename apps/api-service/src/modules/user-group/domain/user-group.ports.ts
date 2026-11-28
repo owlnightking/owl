@@ -18,6 +18,8 @@ export interface UserGroupItem {
 export interface UserGroupMemberItem {
   id: number;
   name: string;
+  employeeNo: string | null;
+  departmentName: string | null;
   email: string | null;
   avatarUrl: string | null;
   status: string;

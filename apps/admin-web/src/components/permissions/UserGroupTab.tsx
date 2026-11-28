@@ -31,6 +31,7 @@ import {
   IconUser,
 } from "@arco-design/web-react/icon";
 import { del, get, post, put } from "../../api/client";
+import { PersonName } from "../PersonName";
 import { PersonSelect, type PersonOption } from "../PersonSelect";
 import type {
   RoleOption,
@@ -400,26 +401,39 @@ export function UserGroupTab() {
 
   const memberColumns = [
     {
-      title: "姓名",
+      title: "人员",
       dataIndex: "name",
-      width: 140,
-      render: (value: string) => (
-        <span className="inline-flex items-center gap-1">
-          {value}
-          {PROTECTED_MEMBER_NAMES.has(value) ? <Tag color="blue">固定</Tag> : null}
+      width: 150,
+      render: (_value: string, record: UserGroupMemberItem) => (
+        <span className="inline-flex min-w-0 items-center gap-1">
+          <PersonName name={record.name} avatarUrl={record.avatarUrl} size={20} className="min-w-0 flex-1" />
+          {PROTECTED_MEMBER_NAMES.has(record.name) ? <Tag color="blue">固定</Tag> : null}
         </span>
       ),
     },
     {
-      title: "邮箱",
-      dataIndex: "email",
-      width: 200,
+      title: "工号",
+      dataIndex: "employeeNo",
+      width: 80,
       render: (value: string | null) => value ?? "-",
+    },
+    {
+      title: "部门",
+      dataIndex: "departmentName",
+      width: 120,
+      render: (value: string | null) =>
+        value ? (
+          <Tooltip content={value}>
+            <span className="block truncate">{value}</span>
+          </Tooltip>
+        ) : (
+          "-"
+        ),
     },
     {
       title: "状态",
       dataIndex: "status",
-      width: 90,
+      width: 70,
       render: (value: string) => (
         <Tag color={value === "active" ? "green" : "gray"}>{value === "active" ? "在职" : value}</Tag>
       ),
@@ -427,7 +441,7 @@ export function UserGroupTab() {
     {
       title: "加入时间",
       dataIndex: "joinedAt",
-      width: 160,
+      width: 150,
       render: (value: string) => new Date(value).toLocaleString(),
     },
   ];
@@ -599,7 +613,7 @@ export function UserGroupTab() {
             />
             <div className="text-sm font-medium text-gray-800">当前成员</div>
             <Spin loading={memberLoading} dot>
-              <Table rowKey="id" columns={memberColumns} data={members} pagination={false} scroll={{ x: 520 }} />
+              <Table rowKey="id" columns={memberColumns} data={members} pagination={false} scroll={{ x: 570 }} />
             </Spin>
             <div className="flex justify-end">
               <Pagination

@@ -135,7 +135,13 @@ export class PrismaUserGroupRepository implements UserGroupRepositoryPort {
     const [rows, total] = await Promise.all([
       this.prisma.userGroupMember.findMany({
         where,
-        include: { user: true },
+        include: {
+          user: {
+            include: {
+              department: { where: { deletedAt: null }, select: { name: true } },
+            },
+          },
+        },
         orderBy: { id: "asc" },
         skip: (query.page - 1) * query.pageSize,
         take: query.pageSize,
@@ -146,6 +152,8 @@ export class PrismaUserGroupRepository implements UserGroupRepositoryPort {
       items: rows.map((row) => ({
         id: row.user.id,
         name: row.user.name,
+        employeeNo: row.user.employeeNo,
+        departmentName: row.user.department?.name ?? null,
         email: row.user.email,
         avatarUrl: row.user.avatar640,
         status: row.user.status,

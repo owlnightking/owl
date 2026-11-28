@@ -50,6 +50,12 @@ export class UserGroupMemberVo {
   @ApiProperty({ description: "姓名", example: "张三" })
   name!: string;
 
+  @ApiProperty({ description: "工号", nullable: true, example: "001" })
+  employeeNo!: string | null;
+
+  @ApiProperty({ description: "部门名称", nullable: true, example: "流程与IT中心" })
+  departmentName!: string | null;
+
   @ApiProperty({ description: "邮箱", nullable: true })
   email!: string | null;
 
