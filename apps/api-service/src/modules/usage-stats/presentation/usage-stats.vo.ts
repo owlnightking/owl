@@ -47,6 +47,40 @@ export class UsageTopItemVo {
   avgDurationMs?: number;
 }
 
+export class UsageTopUserVo {
+  @ApiProperty({ description: "用户 id", example: 1 })
+  userId!: number;
+
+  @ApiProperty({ description: "用户姓名", example: "张三" })
+  name!: string;
+
+  @ApiProperty({ description: "飞书 72 尺寸头像", nullable: true })
+  avatar72!: string | null;
+
+  @ApiProperty({ description: "页面访问次数", example: 56 })
+  pageviews!: number;
+
+  @ApiProperty({ description: "累计停留时长（毫秒）", example: 180000 })
+  durationMs!: number;
+}
+
+export class UsageTopDwellVo {
+  @ApiProperty({ description: "用户 id", example: 1 })
+  userId!: number;
+
+  @ApiProperty({ description: "用户姓名", example: "张三" })
+  name!: string;
+
+  @ApiProperty({ description: "飞书 72 尺寸头像", nullable: true })
+  avatar72!: string | null;
+
+  @ApiProperty({ description: "页面名", example: "用户管理" })
+  page!: string;
+
+  @ApiProperty({ description: "累计停留时长（毫秒）", example: 300000 })
+  durationMs!: number;
+}
+
 export class UsageDimensionsVo {
   @ApiProperty({ description: "业务模块列表", type: [String], example: ["admin-web"] })
   apps!: string[];
@@ -73,6 +107,12 @@ export class UsageOverviewVo {
 
   @ApiProperty({ description: "高频操作 TopN", type: [UsageTopItemVo] })
   topActions!: UsageTopItemVo[];
+
+  @ApiProperty({ description: "使用人 TopN（按访问次数）", type: [UsageTopUserVo] })
+  topUsers!: UsageTopUserVo[];
+
+  @ApiProperty({ description: "页面停留 TopN（按 人 × 页面 累计时长）", type: [UsageTopDwellVo] })
+  topDwell!: UsageTopDwellVo[];
 
   @ApiProperty({ description: "筛选维度级联选项", type: UsageDimensionsVo })
   dimensions!: UsageDimensionsVo;

@@ -1,5 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
-import { Button, Card, DatePicker, Empty, Grid, Select, Spin, Statistic, Tooltip } from "@arco-design/web-react";
+import {
+  Avatar,
+  Button,
+  Card,
+  DatePicker,
+  Empty,
+  Grid,
+  Select,
+  Spin,
+  Statistic,
+  Tooltip,
+} from "@arco-design/web-react";
 import { IconRefresh } from "@arco-design/web-react/icon";
 import {
   Legend,
@@ -125,6 +136,8 @@ export function UsageStats() {
   const trendData = data?.dailyTrend ?? [];
   const topPages = (data?.topPages ?? []).map((item) => ({ name: item.key, count: item.count }));
   const topActions = (data?.topActions ?? []).map((item) => ({ name: item.key, count: item.count }));
+  const topUsers = data?.topUsers ?? [];
+  const topDwell = data?.topDwell ?? [];
   const summary = data?.summary;
 
   return (
@@ -287,6 +300,60 @@ export function UsageStats() {
                 </ResponsiveContainer>
               )}
             </Card>
+
+            <Row gutter={[16, 16]}>
+              <Col span={12}>
+                <Card bordered title="使用人 Top10">
+                  {topUsers.length === 0 ? (
+                    <div className="flex h-32 items-center justify-center">
+                      <Empty description="所选范围内暂无使用记录" />
+                    </div>
+                  ) : (
+                    <div className="flex flex-col gap-2">
+                      {topUsers.map((user, index) => (
+                        <div key={user.userId} className="flex items-center gap-3">
+                          <span className="w-5 shrink-0 text-right text-xs text-gray-400">{index + 1}</span>
+                          <Avatar size={28} shape="circle">
+                            {user.avatar72 ? <img src={user.avatar72} alt={user.name} /> : user.name.charAt(0)}
+                          </Avatar>
+                          <span className="min-w-0 flex-1 truncate text-sm text-gray-700">{user.name}</span>
+                          <span className="shrink-0 text-xs text-gray-500">
+                            {user.pageviews} 次 · 停留 {formatDuration(user.durationMs)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </Card>
+              </Col>
+              <Col span={12}>
+                <Card bordered title="页面停留 Top10">
+                  {topDwell.length === 0 ? (
+                    <div className="flex h-32 items-center justify-center">
+                      <Empty description="所选范围内暂无停留记录" />
+                    </div>
+                  ) : (
+                    <div className="flex flex-col gap-2">
+                      {topDwell.map((item, index) => (
+                        <div key={`${item.userId}-${item.page}`} className="flex items-center gap-3">
+                          <span className="w-5 shrink-0 text-right text-xs text-gray-400">{index + 1}</span>
+                          <Avatar size={28} shape="circle">
+                            {item.avatar72 ? <img src={item.avatar72} alt={item.name} /> : item.name.charAt(0)}
+                          </Avatar>
+                          <span className="min-w-0 flex-1 truncate text-sm text-gray-700">
+                            {item.name}
+                            <span className="ml-2 text-xs text-gray-400">{item.page}</span>
+                          </span>
+                          <span className="shrink-0 text-xs font-medium text-blue-600">
+                            {formatDuration(item.durationMs)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </Card>
+              </Col>
+            </Row>
           </div>
         )}
       </Spin>

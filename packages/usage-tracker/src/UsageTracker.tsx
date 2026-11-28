@@ -33,9 +33,6 @@ export function UsageTracker({ app, routes }: UsageTrackerProps) {
   const sessionRef = useRef<PageSession | null>(null);
 
   useEffect(() => {
-    const resolved = resolveUsageRoute(routes, location.pathname);
-    setUsageContext({ app, ...resolved });
-
     const previous = sessionRef.current;
     if (previous) {
       sendUsageEvent({
@@ -45,7 +42,17 @@ export function UsageTracker({ app, routes }: UsageTrackerProps) {
         eventType: "pageview",
         durationMs: elapsedMs(previous, Date.now()),
       });
+      sessionRef.current = null;
     }
+
+    // 根路径只是重定向中转（/ → 首页），不产生页面停留
+    if (location.pathname === "/" || location.pathname === "") {
+      setUsageContext(null);
+      return;
+    }
+
+    const resolved = resolveUsageRoute(routes, location.pathname);
+    setUsageContext({ app, ...resolved });
     sessionRef.current = {
       module: resolved.module,
       page: resolved.page,

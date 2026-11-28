@@ -48,6 +48,22 @@ export interface UsageTopItemData {
   avgDurationMs?: number;
 }
 
+export interface UsageTopUserItemData {
+  userId: number;
+  name: string;
+  avatar72: string | null;
+  pageviews: number;
+  durationMs: number;
+}
+
+export interface UsageTopDwellItemData {
+  userId: number;
+  name: string;
+  avatar72: string | null;
+  page: string;
+  durationMs: number;
+}
+
 export interface UsageDimensionsData {
   apps: string[];
   modules: string[];
@@ -60,6 +76,8 @@ export interface UsageOverviewData {
   dailyTrend: UsageDailyTrendData[];
   topPages: UsageTopItemData[];
   topActions: UsageTopItemData[];
+  topUsers: UsageTopUserItemData[];
+  topDwell: UsageTopDwellItemData[];
   dimensions: UsageDimensionsData;
 }
 

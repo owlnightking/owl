@@ -65,6 +65,24 @@ export interface UsageTopItem {
   avgDurationMs?: number;
 }
 
+/** 使用人榜单（按访问次数排名） */
+export interface UsageTopUserItem {
+  userId: number;
+  name: string;
+  avatar72: string | null;
+  pageviews: number;
+  durationMs: number;
+}
+
+/** 页面停留榜单（按 人 × 页面 总停留时长排名） */
+export interface UsageTopDwellItem {
+  userId: number;
+  name: string;
+  avatar72: string | null;
+  page: string;
+  durationMs: number;
+}
+
 export interface UsageDimensions {
   apps: string[];
   modules: string[];
@@ -77,5 +95,7 @@ export interface UsageOverviewResult {
   dailyTrend: UsageDailyTrendItem[];
   topPages: UsageTopItem[];
   topActions: UsageTopItem[];
+  topUsers: UsageTopUserItem[];
+  topDwell: UsageTopDwellItem[];
   dimensions: UsageDimensions;
 }
