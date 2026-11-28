@@ -40,6 +40,7 @@ export class PrismaUserSyncRepository implements UserSyncRepositoryPort {
         openId: user.openId,
         name: user.name,
         nickname: user.nickname ?? null,
+        employeeNo: user.employeeNo ?? null,
         enName: user.enName ?? null,
         description: user.description ?? null,
         email: user.email ?? null,

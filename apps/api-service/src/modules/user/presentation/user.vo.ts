@@ -39,6 +39,9 @@ export class UserVo {
   @ApiProperty({ description: "别称", nullable: true, example: "老张" })
   nickname!: string | null;
 
+  @ApiProperty({ description: "工号", nullable: true, example: "E10086" })
+  employeeNo!: string | null;
+
   @ApiProperty({ description: "头像地址", nullable: true })
   avatarUrl!: string | null;
 

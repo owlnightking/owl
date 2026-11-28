@@ -19,6 +19,7 @@ model User {
   openId         String       @map("open_id")
   name           String
   nickname       String?
+  employeeNo     String?      @map("employee_no")
   enName         String?      @map("en_name")
   description    String?
   email          String?

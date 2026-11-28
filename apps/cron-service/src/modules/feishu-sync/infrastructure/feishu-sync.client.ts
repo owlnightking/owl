@@ -30,6 +30,7 @@ interface FeishuUserRaw {
   union_id: string;
   name: string;
   nickname?: string;
+  employee_no?: string;
   en_name?: string;
   description?: string;
   email?: string;
@@ -188,6 +189,7 @@ export class FeishuSyncClient implements FeishuSyncPort {
               openId: item.open_id,
               name: item.name,
               nickname: item.nickname,
+              employeeNo: item.employee_no ?? null,
               enName: item.en_name,
               description: item.description,
               email: item.email ?? null,

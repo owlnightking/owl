@@ -36,6 +36,7 @@ type UserRow = {
   openId: string;
   name: string;
   nickname: string | null;
+  employeeNo: string | null;
   avatar640: string | null;
   email: string | null;
   status: string;
@@ -64,6 +65,7 @@ export class PrismaUserRepository implements UserRepositoryPort {
       openId: raw.openId,
       name: raw.name,
       nickname: raw.nickname,
+      employeeNo: raw.employeeNo,
       avatarUrl: raw.avatar640,
       email: raw.email,
       status: raw.status,
@@ -115,6 +117,7 @@ export class PrismaUserRepository implements UserRepositoryPort {
             OR: [
               { name: { contains: query.keyword } },
               { nickname: { contains: query.keyword } },
+              { employeeNo: { contains: query.keyword } },
               { email: { contains: query.keyword } },
             ],
           }

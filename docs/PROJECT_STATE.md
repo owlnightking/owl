@@ -187,6 +187,7 @@
 | 20261015000000_add_product_line_pipeline             |      |
 | 20261023000000_add_md_doc_collaborators              |      |
 | 20261111000000_add_user_group_and_permission_tree    |      |
+| 20261112000000_add_user_employee_no                  |      |
 
 <!-- AUTO-MIGRATIONS-END -->
 

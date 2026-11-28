@@ -46,6 +46,7 @@ interface UserItem {
   unionId: string;
   name: string;
   nickname: string | null;
+  employeeNo: string | null;
   avatarUrl: string | null;
   email: string | null;
   status: UserStatus;
@@ -65,8 +66,8 @@ interface UserPageData {
 const DEFAULT_PAGE_SIZE = 10;
 const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
 const STATUS_TEXT: Record<UserStatus, string> = { active: "启用", disabled: "禁用" };
-// 列宽合计：姓名 160 + 别称 100 + 部门 180 + unionId 180 + 邮箱 200 + 用户组 180 + 状态 90 + 最近登录 160 + 操作 140。增删列时同步
-const TABLE_SCROLL_X = 1390;
+// 列宽合计：姓名 160 + 别称 100 + 工号 100 + 部门 180 + unionId 180 + 邮箱 200 + 用户组 180 + 状态 90 + 最近登录 160 + 操作 140。增删列时同步
+const TABLE_SCROLL_X = 1490;
 
 function formatTime(value: string | null): string {
   return value ? new Date(value).toLocaleString() : "-";
@@ -150,6 +151,19 @@ export function UsersPage() {
     {
       title: "别称",
       dataIndex: "nickname",
+      width: 100,
+      render: (value: string | null) =>
+        value ? (
+          <Tooltip content={value}>
+            <span className="block max-w-[80px] truncate">{value}</span>
+          </Tooltip>
+        ) : (
+          <span className="text-gray-400">-</span>
+        ),
+    },
+    {
+      title: "工号",
+      dataIndex: "employeeNo",
       width: 100,
       render: (value: string | null) =>
         value ? (
@@ -259,7 +273,7 @@ export function UsersPage() {
       {/* 2. 筛选区：条件网格 + 搜索/重置贴最后一行最右 */}
       <div className="grid grid-cols-4 gap-3">
         <Input
-          placeholder="姓名 / 别称 / 邮箱"
+          placeholder="姓名 / 别称 / 工号 / 邮箱"
           style={{ width: "100%" }}
           value={draftKeyword}
           onChange={setDraftKeyword}
@@ -315,6 +329,7 @@ export function UsersPage() {
           data={[
             { label: "姓名", value: <PersonName name={drawerRecord?.name} avatarUrl={drawerRecord?.avatarUrl} /> },
             { label: "别称", value: drawerRecord?.nickname ?? "-" },
+            { label: "工号", value: drawerRecord?.employeeNo ?? "-" },
             { label: "部门", value: drawerRecord?.department?.path ?? "-" },
             { label: "unionId", value: drawerRecord?.unionId ?? "-" },
             { label: "邮箱", value: drawerRecord?.email ?? "-" },

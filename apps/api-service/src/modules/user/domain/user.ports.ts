@@ -17,6 +17,7 @@ export interface UserListItem {
   openId: string;
   name: string;
   nickname: string | null;
+  employeeNo: string | null;
   avatarUrl: string | null;
   email: string | null;
   status: string;

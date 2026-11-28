@@ -17,6 +17,8 @@ export interface FeishuUser {
   openId: string;
   name: string;
   nickname?: string;
+  /** 工号（飞书 employee_no） */
+  employeeNo?: string | null;
   enName?: string;
   description?: string;
   email?: string | null;
