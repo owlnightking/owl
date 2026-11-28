@@ -52,8 +52,8 @@ function createService(overrides?: {
   } as FeishuNotifyPort;
   const directory = {
     listActive: vi.fn(async () => [
-      { id: 1, openId: "ou_1" },
-      { id: 2, openId: "ou_2" },
+      { id: 1, unionId: "on_1" },
+      { id: 2, unionId: "on_2" },
     ]),
     ...overrides?.directory,
   } as AnnouncementUserDirectoryPort;
@@ -80,7 +80,7 @@ describe("AnnouncementService", () => {
 
     expect(repo.publish).toHaveBeenCalledWith(1);
     expect(notification.createMany).toHaveBeenCalledTimes(1);
-    expect(feishu.broadcast).toHaveBeenCalledWith(["ou_1", "ou_2"], "春节放假通知", "放假安排");
+    expect(feishu.broadcast).toHaveBeenCalledWith(["on_1", "on_2"], "春节放假通知", "放假安排");
     expect(result.inAppCount).toBe(2);
     expect(result.feishuSent).toBe(2);
     expect(result.feishuFailed).toBe(0);

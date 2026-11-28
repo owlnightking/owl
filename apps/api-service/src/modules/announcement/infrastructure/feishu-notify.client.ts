@@ -7,7 +7,10 @@ const FEISHU_TOKEN_URL = "https://open.feishu.cn/open-apis/auth/v3/tenant_access
 const FEISHU_MESSAGE_URL = "https://open.feishu.cn/open-apis/im/v1/messages";
 const FEISHU_API_TIMEOUT_MS = 10_000;
 const TOKEN_REFRESH_BUFFER_MS = 7_000_000;
+// 飞书对同一用户约 5 QPS；并发 5 批不同用户，避免打满
 const BROADCAST_CONCURRENCY = 5;
+/** 库内 open_id 来自通讯录同步应用，对通知应用无效；统一用 union_id */
+const RECEIVE_ID_TYPE = "union_id";
 
 interface FeishuTextContent {
   text: string;
@@ -33,8 +36,8 @@ export class FeishuNotifyClient implements FeishuNotifyPort {
     );
   }
 
-  async broadcast(openIds: string[], title: string, content: string): Promise<FeishuBroadcastResult> {
-    const targets = openIds.filter((id) => id.trim().length > 0);
+  async broadcast(unionIds: string[], title: string, content: string): Promise<FeishuBroadcastResult> {
+    const targets = unionIds.filter((id) => id.trim().length > 0);
     if (targets.length === 0) return { sent: 0, failed: 0 };
     if (!this.appId || !this.appSecret) {
       this.logger.warn("FEISHU_NOTIFY_APP_ID/SECRET not configured, skip feishu broadcast");
@@ -50,15 +53,15 @@ export class FeishuNotifyClient implements FeishuNotifyPort {
       while (index < targets.length) {
         const current = index;
         index += 1;
-        const openId = targets[current];
-        if (openId === undefined) continue;
+        const unionId = targets[current];
+        if (unionId === undefined) continue;
         try {
-          await this.sendText(openId, text);
+          await this.sendText(unionId, text);
           sent += 1;
         } catch (error) {
           failed += 1;
           this.logger.error(
-            `feishu broadcast failed for openId=${openId}: ${error instanceof Error ? error.message : String(error)}`
+            `feishu broadcast failed for unionId=${unionId}: ${error instanceof Error ? error.message : String(error)}`
           );
         }
       }
@@ -68,21 +71,20 @@ export class FeishuNotifyClient implements FeishuNotifyPort {
     return { sent, failed };
   }
 
-  private async sendText(openId: string, text: string): Promise<void> {
+  private async sendText(unionId: string, text: string): Promise<void> {
     const token = await this.getTenantAccessToken();
-    const body: FeishuTextContent = { text };
     try {
       const res = await axios.post(
         FEISHU_MESSAGE_URL,
         {
-          receive_id_type: "open_id",
+          receive_id: unionId,
           msg_type: "text",
-          content: JSON.stringify(body),
+          content: JSON.stringify({ text } satisfies FeishuTextContent),
         },
         {
           headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
           timeout: FEISHU_API_TIMEOUT_MS,
-          params: { receive_id: openId },
+          params: { receive_id_type: RECEIVE_ID_TYPE },
         }
       );
       const payload = res.data as { code?: number; msg?: string };

@@ -28,6 +28,10 @@ export class NotificationService {
     return this.repo.create(input);
   }
 
+  async createMany(inputs: NotificationCreateInput[]): Promise<number> {
+    return this.repo.createMany(inputs);
+  }
+
   async markRead(id: number): Promise<void> {
     const item = await this.repo.findById(id);
     if (!item) throw new NotFoundException(`notification ${id} not found`);

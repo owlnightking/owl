@@ -9,10 +9,10 @@ export class PrismaAnnouncementUserDirectory implements AnnouncementUserDirector
 
   async listActive(): Promise<AnnouncementUserRef[]> {
     const rows = await this.prisma.user.findMany({
-      where: { deletedAt: null, status: "active" },
-      select: { id: true, openId: true },
+      where: { deletedAt: null, status: "active", unionId: { not: "" } },
+      select: { id: true, unionId: true },
       orderBy: { id: "asc" },
     });
-    return rows.map((row) => ({ id: row.id, openId: row.openId }));
+    return rows.map((row) => ({ id: row.id, unionId: row.unionId }));
   }
 }

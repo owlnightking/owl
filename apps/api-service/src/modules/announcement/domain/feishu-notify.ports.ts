@@ -4,8 +4,8 @@ export interface FeishuBroadcastResult {
 }
 
 export interface FeishuNotifyPort {
-  /** 给一组飞书 open_id 逐人发送站内公告私聊 */
-  broadcast(openIds: string[], title: string, content: string): Promise<FeishuBroadcastResult>;
+  /** 给一组飞书 union_id 逐人发送公告私聊（跨应用稳定标识） */
+  broadcast(unionIds: string[], title: string, content: string): Promise<FeishuBroadcastResult>;
 }
 
 export const FEISHU_NOTIFY = Symbol("FEISHU_NOTIFY");

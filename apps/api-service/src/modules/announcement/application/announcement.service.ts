@@ -68,26 +68,27 @@ export class AnnouncementService {
     if (announcement.status === "published") {
       return { announcement, inAppCount: 0, feishuSent: 0, feishuFailed: 0 };
     }
-    await this.repo.publish(id);
-    const published = await this.findById(id);
 
     const targets = await this.userDirectory.listActive();
+    // 先写站内信再改状态：避免状态已发布但 createMany 失败导致移动端无消息
     const inAppCount = await this.notificationRepo.createMany(
       targets.map((user) => ({
         userId: user.id,
-        title: published.title,
-        content: published.excerpt ?? published.title,
+        title: announcement.title,
+        content: announcement.excerpt ?? announcement.title,
         type: "announcement",
         channel: "in-app",
-        announcementId: published.id,
+        announcementId: announcement.id,
       }))
     );
+    await this.repo.publish(id);
+    const published = await this.findById(id);
 
     let feishuSent = 0;
     let feishuFailed = 0;
     try {
       const result = await this.feishuNotify.broadcast(
-        targets.map((user) => user.openId),
+        targets.map((user) => user.unionId),
         published.title,
         published.excerpt ?? published.title
       );
