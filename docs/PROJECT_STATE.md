@@ -321,6 +321,7 @@
 | usage-stats   | Get    | /api/usage-stats/overview                                     |
 | user          | Get    | /api/users                                                    |
 | user          | Get    | /api/users/groups                                             |
+| user          | Get    | /api/users/options                                            |
 | user-group    | Get    | /api/user-groups                                              |
 | user-group    | Get    | /api/user-groups/:id/members                                  |
 | user-group    | Get    | /api/user-groups/options                                      |

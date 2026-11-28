@@ -11,17 +11,12 @@ const TOKEN_REFRESH_BUFFER_MS = 7_000_000;
 const BROADCAST_CONCURRENCY = 5;
 /** 库内 open_id 来自通讯录同步应用，对通知应用无效；统一用 union_id */
 const RECEIVE_ID_TYPE = "union_id";
-/** 应用未开通 im 发消息权限时切换备用应用（码值见 PERMISSION_ERROR_CODE） */
+/** 应用未开通 im 发消息权限（码值见 PERMISSION_ERROR_CODE） */
 const PERMISSION_ERROR_CODE = 99991672;
+const IM_SCOPE_QUERY = "im:message:send,im:message,im:message:send_as_bot";
 
 interface FeishuTextContent {
   text: string;
-}
-
-interface FeishuCredential {
-  appId: string;
-  appSecret: string;
-  label: string;
 }
 
 interface TokenCacheEntry {
@@ -30,44 +25,37 @@ interface TokenCacheEntry {
 }
 
 /**
- * 行政公告飞书全员广播：优先 FEISHU_NOTIFY_APP，
- * 若该应用未开通 im 权限则回退 FEISHU_BUSINESS_APP（已验证可发私聊）。
+ * 行政公告飞书全员广播：仅使用 FEISHU_NOTIFY_APP（与 FEISHU_APP 同一登录应用时由环境变量指定）。
  * 站内通知为发布主路径；飞书失败只记日志，不回滚已写入的站内信。
  */
 @Injectable()
 export class FeishuNotifyClient implements FeishuNotifyPort {
   private readonly logger = new Logger(FeishuNotifyClient.name);
-  private readonly primary: FeishuCredential;
-  private readonly fallback: FeishuCredential | null;
+  private readonly appId: string;
+  private readonly appSecret: string;
   private readonly tokenCache = new Map<string, TokenCacheEntry>();
-  /**  primary 因权限失败后，本进程内直接走 fallback，避免每人重复踩权限错误 */
-  private primaryPermissionDenied = false;
+  private permissionDenied = false;
 
   constructor(private readonly config: ConfigService) {
-    this.primary = {
-      appId: this.config.get<string>("FEISHU_NOTIFY_APP_ID") ?? "",
-      appSecret: this.config.get<string>("FEISHU_NOTIFY_APP_SECRET") ?? "",
-      label: "notify",
-    };
-    const fallbackId = this.config.get<string>("FEISHU_BUSINESS_APP_ID") ?? "";
-    const fallbackSecret = this.config.get<string>("FEISHU_BUSINESS_APP_SECRET") ?? "";
-    this.fallback =
-      fallbackId && fallbackSecret ? { appId: fallbackId, appSecret: fallbackSecret, label: "business" } : null;
+    this.appId = this.config.get<string>("FEISHU_NOTIFY_APP_ID") ?? "";
+    this.appSecret = this.config.get<string>("FEISHU_NOTIFY_APP_SECRET") ?? "";
     this.logger.log(
-      `FeishuNotifyClient initialized: primary=${this.primary.appId || "empty"}/${
-        this.primary.appSecret ? "***" : "empty"
-      }, fallback=${this.fallback?.appId || "none"}`
+      `FeishuNotifyClient initialized: appId=${this.appId || "empty"}, appSecret=${this.appSecret ? "***" : "empty"}`
     );
   }
 
   async broadcast(unionIds: string[], title: string, content: string): Promise<FeishuBroadcastResult> {
     const targets = unionIds.filter((id) => id.trim().length > 0);
     if (targets.length === 0) return { sent: 0, failed: 0 };
-    if (!this.primary.appId || !this.primary.appSecret) {
-      if (!this.fallback) {
-        this.logger.warn("FEISHU_NOTIFY/BUSINESS app not configured, skip feishu broadcast");
-        return { sent: 0, failed: targets.length };
-      }
+    if (!this.appId || !this.appSecret) {
+      this.logger.warn("FEISHU_NOTIFY_APP_ID/SECRET not configured, skip feishu broadcast");
+      return { sent: 0, failed: targets.length };
+    }
+    if (this.permissionDenied) {
+      this.logger.error(
+        `skip feishu broadcast: app ${this.appId} still lacks im permission, grant at ${this.grantUrl()}`
+      );
+      return { sent: 0, failed: targets.length };
     }
 
     const text = `${title}\n\n${content}`;
@@ -82,10 +70,14 @@ export class FeishuNotifyClient implements FeishuNotifyPort {
         const unionId = targets[current];
         if (unionId === undefined) continue;
         try {
-          await this.sendWithFallback(unionId, text);
+          await this.sendText(unionId, text);
           sent += 1;
         } catch (error) {
           failed += 1;
+          if (this.isPermissionError(error)) {
+            this.permissionDenied = true;
+            this.logger.error(`feishu app ${this.appId} missing im scope; open ${this.grantUrl()}`);
+          }
           this.logger.error(
             `feishu broadcast failed for unionId=${unionId}: ${error instanceof Error ? error.message : String(error)}`
           );
@@ -94,47 +86,29 @@ export class FeishuNotifyClient implements FeishuNotifyPort {
     });
     await Promise.all(workers);
     this.logger.log(`feishu broadcast done: sent=${sent}, failed=${failed}, total=${targets.length}`);
+    if (failed > 0 && this.permissionDenied) {
+      this.logger.error(`action required: enable im permission for ${this.appId} → ${this.grantUrl()}`);
+    }
     return { sent, failed };
   }
 
-  private async sendWithFallback(unionId: string, text: string): Promise<void> {
-    const trySend = async (cred: FeishuCredential): Promise<void> => {
-      const token = await this.getTenantAccessToken(cred);
-      await this.sendText(cred, token, unionId, text);
-    };
-
-    if (!this.primaryPermissionDenied && this.primary.appId && this.primary.appSecret) {
-      try {
-        await trySend(this.primary);
-        return;
-      } catch (error) {
-        if (this.isPermissionError(error)) {
-          this.primaryPermissionDenied = true;
-          this.logger.warn(
-            `primary app ${this.primary.appId} lacks im permission (${PERMISSION_ERROR_CODE}), fallback to business app`
-          );
-        } else {
-          throw error;
-        }
-      }
-    }
-
-    if (this.fallback) {
-      await trySend(this.fallback);
-      return;
-    }
-    throw new Error("no feishu credential available for broadcast");
+  private grantUrl(): string {
+    return `https://open.feishu.cn/app/${this.appId}/auth?q=${IM_SCOPE_QUERY}&op_from=openapi&token_type=tenant`;
   }
 
   private isPermissionError(error: unknown): boolean {
+    if (error instanceof Error && "feishuCode" in error) {
+      return (error as { feishuCode?: number }).feishuCode === PERMISSION_ERROR_CODE;
+    }
     if (axios.isAxiosError(error)) {
       const data = error.response?.data as { code?: number } | undefined;
       return data?.code === PERMISSION_ERROR_CODE;
     }
-    return error instanceof Error && error.message.includes(String(PERMISSION_ERROR_CODE));
+    return false;
   }
 
-  private async sendText(cred: FeishuCredential, token: string, unionId: string, text: string): Promise<void> {
+  private async sendText(unionId: string, text: string): Promise<void> {
+    const token = await this.getTenantAccessToken();
     try {
       const res = await axios.post(
         FEISHU_MESSAGE_URL,
@@ -162,14 +136,12 @@ export class FeishuNotifyClient implements FeishuNotifyPort {
         const axiosError = error as AxiosError<{ code?: number; msg?: string }>;
         const feishuCode = axiosError.response?.data?.code;
         this.logger.error(
-          `feishu im request failed app=${cred.label}: ${axiosError.response?.status} ${JSON.stringify(
-            axiosError.response?.data
-          )}`
+          `feishu im request failed: ${axiosError.response?.status} ${JSON.stringify(axiosError.response?.data)}`
         );
         if (feishuCode === PERMISSION_ERROR_CODE) {
-          const permErr = new Error(`feishu permission denied code=${feishuCode}`) as Error & {
-            feishuCode?: number;
-          };
+          const permErr = new Error(
+            `feishu permission denied code=${feishuCode}; grant: ${this.grantUrl()}`
+          ) as Error & { feishuCode?: number };
           permErr.feishuCode = feishuCode;
           throw permErr;
         }
@@ -178,20 +150,20 @@ export class FeishuNotifyClient implements FeishuNotifyPort {
     }
   }
 
-  private async getTenantAccessToken(cred: FeishuCredential): Promise<string> {
-    const cached = this.tokenCache.get(cred.appId);
+  private async getTenantAccessToken(): Promise<string> {
+    const cached = this.tokenCache.get(this.appId);
     if (cached && Date.now() < cached.expiresAt) return cached.token;
 
     const res = await axios.post(
       FEISHU_TOKEN_URL,
-      { app_id: cred.appId, app_secret: cred.appSecret },
+      { app_id: this.appId, app_secret: this.appSecret },
       { headers: { "Content-Type": "application/json" }, timeout: FEISHU_API_TIMEOUT_MS }
     );
     const body = res.data as { tenant_access_token?: string; code: number; msg: string };
     if (body.code !== 0 || !body.tenant_access_token) {
-      throw new Error(`Failed to get tenant_access_token for ${cred.label}: ${body.msg}`);
+      throw new Error(`Failed to get tenant_access_token: ${body.msg}`);
     }
-    this.tokenCache.set(cred.appId, {
+    this.tokenCache.set(this.appId, {
       token: body.tenant_access_token,
       expiresAt: Date.now() + TOKEN_REFRESH_BUFFER_MS,
     });
