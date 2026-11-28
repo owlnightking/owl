@@ -17,7 +17,7 @@ if [ -n "$STAGED" ]; then
   node scripts/check-doc-links.mjs
   bash scripts/check-business-freshness.sh --staged
   bash scripts/check-staged-feature-rules.sh
-  bash scripts/check-cd-verify-coverage.sh
+  bash scripts/check-docker-coverage.sh
   bash scripts/check-frontend-rules.sh
   bash scripts/check-backend-rules.sh
   bash scripts/check-stats-instrumentation.sh
