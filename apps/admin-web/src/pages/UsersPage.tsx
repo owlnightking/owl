@@ -25,6 +25,7 @@ import {
 } from "@arco-design/web-react";
 import { IconEye, IconLock, IconRefresh, IconSearch, IconUnlock } from "@arco-design/web-react/icon";
 import { get, put } from "../api/client";
+import { Can } from "../components/Can";
 import { PersonName } from "../components/PersonName";
 
 type UserStatus = "active" | "disabled";
@@ -245,15 +246,17 @@ export function UsersPage() {
           <Tooltip content="详情">
             <Button type="text" icon={<IconEye />} onClick={() => openDetail(record)} />
           </Tooltip>
-          {record.status === "active" ? (
-            <Tooltip content="禁用">
-              <Button type="text" status="danger" icon={<IconLock />} onClick={() => void toggleStatus(record)} />
-            </Tooltip>
-          ) : (
-            <Tooltip content="启用">
-              <Button type="text" icon={<IconUnlock />} onClick={() => void toggleStatus(record)} />
-            </Tooltip>
-          )}
+          <Can permission="system:user:write">
+            {record.status === "active" ? (
+              <Tooltip content="禁用">
+                <Button type="text" status="danger" icon={<IconLock />} onClick={() => void toggleStatus(record)} />
+              </Tooltip>
+            ) : (
+              <Tooltip content="启用">
+                <Button type="text" icon={<IconUnlock />} onClick={() => void toggleStatus(record)} />
+              </Tooltip>
+            )}
+          </Can>
         </Space>
       ),
     },

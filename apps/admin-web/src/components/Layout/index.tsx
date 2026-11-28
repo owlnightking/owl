@@ -15,6 +15,7 @@ import {
 } from "@arco-design/web-react/icon";
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import { useState, useEffect, useMemo } from "react";
+import { filterMenuByPermission } from "@owl/permission";
 import { useAuthStore } from "../../store/auth";
 
 const { Sider, Content } = ArcoLayout;
@@ -56,7 +57,7 @@ export const ADMIN_SIDER_ITEMS: SiderItem[] = [
       { key: "/users", label: "用户管理", permission: "system:user:read" },
       { key: "/permissions", label: "权限配置", permission: "system:permission:read" },
       { key: "/field-config", label: "字段配置", permission: "system:field:read" },
-      { key: "/system/exchange-rates", label: "汇率管理", permission: "system:field:read" },
+      { key: "/system/exchange-rates", label: "汇率管理", permission: "exchange-rate:rate:read" },
     ],
   },
   {
@@ -65,7 +66,7 @@ export const ADMIN_SIDER_ITEMS: SiderItem[] = [
     icon: <IconSafe />,
     children: [
       { key: "/audit-logs", label: "操作日志", permission: "system:audit:read" },
-      { key: "/system-logs", label: "系统日志", permission: "system:audit:read" },
+      { key: "/system-logs", label: "系统日志", permission: "system:log:read" },
     ],
   },
 ];
@@ -87,20 +88,6 @@ export const CRON_SIDER_ITEMS: SiderItem[] = [
 interface LayoutProps {
   siderItems: SiderItem[];
   hidePermissionFilter?: boolean;
-}
-
-function filterByPermission(items: SiderItem[], permissions: Set<string>): SiderItem[] {
-  return items
-    .map((item) => {
-      if (item.children) {
-        const filteredChildren = filterByPermission(item.children, permissions);
-        if (filteredChildren.length === 0) return null;
-        return { ...item, children: filteredChildren };
-      }
-      if (item.permission && !permissions.has(item.permission)) return null;
-      return item;
-    })
-    .filter(Boolean) as SiderItem[];
 }
 
 function findSelectedKey(pathname: string, items: SiderItem[]): string | null {
@@ -139,8 +126,8 @@ export function Layout({ siderItems, hidePermissionFilter }: LayoutProps) {
   }, [collapsed]);
 
   const visibleItems = useMemo(() => {
-    if (hidePermissionFilter || !permissions) return siderItems;
-    return filterByPermission(siderItems, new Set(permissions));
+    if (hidePermissionFilter) return siderItems;
+    return filterMenuByPermission(siderItems, permissions);
   }, [siderItems, permissions, hidePermissionFilter]);
 
   const selectedKey = findSelectedKey(location.pathname, visibleItems) ?? "/home";

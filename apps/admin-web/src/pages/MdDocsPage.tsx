@@ -20,6 +20,7 @@ import {
 } from "@arco-design/web-react";
 import { IconDelete, IconEdit, IconEye, IconPlus, IconRefresh, IconSearch } from "@arco-design/web-react/icon";
 import { del, get } from "../api/client";
+import { Can } from "../components/Can";
 import { PersonName } from "../components/PersonName";
 
 interface MdDocCollaborator {
@@ -178,16 +179,18 @@ export function MdDocsPage() {
           <Tooltip content="详情">
             <Button type="text" icon={<IconEye />} onClick={() => navigate(`/md-docs/${record.id}/preview`)} />
           </Tooltip>
-          <Tooltip content="编辑">
-            <Button type="text" icon={<IconEdit />} onClick={() => navigate(`/md-docs/${record.id}/edit`)} />
-          </Tooltip>
-          {record.canManageCollaborators && (
-            <Tooltip content="删除">
-              <Popconfirm className="w-56" title="确认删除该文档？" onOk={() => removeOne(record.id)}>
-                <Button type="text" status="danger" icon={<IconDelete />} />
-              </Popconfirm>
+          <Can permission="md-doc:md-doc:write">
+            <Tooltip content="编辑">
+              <Button type="text" icon={<IconEdit />} onClick={() => navigate(`/md-docs/${record.id}/edit`)} />
             </Tooltip>
-          )}
+            {record.canManageCollaborators && (
+              <Tooltip content="删除">
+                <Popconfirm className="w-56" title="确认删除该文档？" onOk={() => removeOne(record.id)}>
+                  <Button type="text" status="danger" icon={<IconDelete />} />
+                </Popconfirm>
+              </Tooltip>
+            )}
+          </Can>
         </Space>
       ),
     },
@@ -221,9 +224,11 @@ export function MdDocsPage() {
 
       {/* 3. 操作行：右侧最右是「新增」（新增是独立整页路由，不走抽屉） */}
       <div className="flex items-center justify-end gap-2">
-        <Tooltip content="新增">
-          <Button icon={<IconPlus />} onClick={() => navigate("/md-docs/new")} />
-        </Tooltip>
+        <Can permission="md-doc:md-doc:write">
+          <Tooltip content="新增">
+            <Button icon={<IconPlus />} onClick={() => navigate("/md-docs/new")} />
+          </Tooltip>
+        </Can>
       </div>
 
       {/* 4. 列表区：Spin 点指示符 + 表格（左右两端固定列）+ 右对齐分页 */}

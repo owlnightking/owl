@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Notification } from "@arco-design/web-react";
 import {
   IconSettings,
@@ -9,7 +9,8 @@ import {
   IconMessage,
 } from "@arco-design/web-react/icon";
 import { useNavigate } from "react-router-dom";
-import { APP_ROUTES } from "@owl/permission";
+import { APP_ROUTES, hasAppAccess } from "@owl/permission";
+import { useAuthStore } from "../store/auth";
 
 function SkeletonBlock({ className }: { className?: string }) {
   return <div className={`animate-pulse rounded bg-gray-200 ${className ?? ""}`} />;
@@ -303,8 +304,12 @@ function RecognitionCard({ item, onLike }: { item: RecognitionItem; onLike: (id:
 
 export function HomePage() {
   const navigate = useNavigate();
+  const permissions = useAuthStore((s) => s.user?.permissions);
   const [recognitions, setRecognitions] = useState(MOCK_RECOGNITIONS);
   const [loading, setLoading] = useState(true);
+
+  // 无权限的业务模块不展示入口（超管经 hasAppAccess 放行）
+  const visibleApps = useMemo(() => APP_ROUTES.filter((app) => hasAppAccess(permissions, app.app)), [permissions]);
 
   useEffect(() => {
     const timer = setTimeout(() => setLoading(false), 800);
@@ -354,7 +359,7 @@ export function HomePage() {
           </h2>
           <div className="min-h-0 flex-1 overflow-y-auto">
             <div className="grid grid-cols-5 gap-x-3 gap-y-14">
-              {APP_ROUTES.map((app) => {
+              {visibleApps.map((app) => {
                 const colors = APP_COLORS[app.app] ?? { bg: "bg-gray-50", icon: "text-gray-500" };
                 return (
                   <button
@@ -367,12 +372,18 @@ export function HomePage() {
                   </button>
                 );
               })}
-              {Array.from({ length: 7 }).map((_, i) => (
-                <div
-                  key={`placeholder-${i}`}
-                  className="h-[90px] w-[90px] rounded-xl border border-dashed border-gray-200"
-                />
-              ))}
+              {visibleApps.length === 0 ? (
+                <div className="col-span-5 rounded-xl border border-dashed border-gray-200 p-6 text-center text-sm text-gray-400">
+                  暂无可访问的业务模块，请联系管理员分配权限
+                </div>
+              ) : (
+                Array.from({ length: Math.max(0, 7 - visibleApps.length) }).map((_, i) => (
+                  <div
+                    key={`placeholder-${i}`}
+                    className="h-[90px] w-[90px] rounded-xl border border-dashed border-gray-200"
+                  />
+                ))
+              )}
             </div>
           </div>
         </div>

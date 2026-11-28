@@ -25,6 +25,7 @@ import {
   Tooltip,
 } from "@arco-design/web-react";
 import { IconDelete, IconEdit, IconEye, IconPlus, IconRefresh, IconSearch } from "@arco-design/web-react/icon";
+import { Can } from "../components/Can";
 import {
   fetchFieldConfigs,
   createFieldConfig,
@@ -418,14 +419,16 @@ export function FieldConfigPage() {
           <Tooltip content="详情">
             <Button type="text" icon={<IconEye />} onClick={() => openDrawer("detail", record)} />
           </Tooltip>
-          <Tooltip content="编辑">
-            <Button type="text" icon={<IconEdit />} onClick={() => openDrawer("edit", record)} />
-          </Tooltip>
-          <Tooltip content="删除">
-            <Popconfirm className="w-56" title="确认删除该字段配置？" onOk={() => removeOne(record.id)}>
-              <Button type="text" status="danger" icon={<IconDelete />} />
-            </Popconfirm>
-          </Tooltip>
+          <Can permission="system:field:write">
+            <Tooltip content="编辑">
+              <Button type="text" icon={<IconEdit />} onClick={() => openDrawer("edit", record)} />
+            </Tooltip>
+            <Tooltip content="删除">
+              <Popconfirm className="w-56" title="确认删除该字段配置？" onOk={() => removeOne(record.id)}>
+                <Button type="text" status="danger" icon={<IconDelete />} />
+              </Popconfirm>
+            </Tooltip>
+          </Can>
         </Space>
       ),
     },
@@ -471,16 +474,18 @@ export function FieldConfigPage() {
           ))}
         </Tabs>
         <div className="ml-auto flex items-center gap-2">
-          {selectedKeys.length > 0 && (
-            <Popconfirm className="w-56" title={`确认删除选中的 ${selectedKeys.length} 项？`} onOk={removeSelected}>
-              <Tooltip content={`批量删除（${selectedKeys.length}）`}>
-                <Button status="danger" icon={<IconDelete />} />
-              </Tooltip>
-            </Popconfirm>
-          )}
-          <Tooltip content="新增">
-            <Button icon={<IconPlus />} onClick={() => openDrawer("create")} />
-          </Tooltip>
+          <Can permission="system:field:write">
+            {selectedKeys.length > 0 && (
+              <Popconfirm className="w-56" title={`确认删除选中的 ${selectedKeys.length} 项？`} onOk={removeSelected}>
+                <Tooltip content={`批量删除（${selectedKeys.length}）`}>
+                  <Button status="danger" icon={<IconDelete />} />
+                </Tooltip>
+              </Popconfirm>
+            )}
+            <Tooltip content="新增">
+              <Button icon={<IconPlus />} onClick={() => openDrawer("create")} />
+            </Tooltip>
+          </Can>
         </div>
       </div>
 

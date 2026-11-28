@@ -1,7 +1,7 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { UsageTracker } from "@owl/usage-tracker";
-import { qiankunWindow } from "vite-plugin-qiankun/dist/helper";
 import { AuthGuard } from "./components/AuthGuard";
+import { RequirePermission } from "./components/RequirePermission";
 import { Layout, ADMIN_SIDER_ITEMS } from "./components/Layout";
 import { USAGE_ROUTES } from "./usage/routes";
 import { HomePage } from "./pages/HomePage";
@@ -30,21 +30,99 @@ function AppRoutes() {
         <Route path="/" element={<Navigate to="/home" replace />} />
         <Route element={<Layout siderItems={ADMIN_SIDER_ITEMS} />}>
           <Route path="/home" element={<HomePage />} />
-          <Route path="/users" element={<UsersPage />} />
-          <Route path="/permissions" element={<PermissionsPage />} />
-          <Route path="/audit-logs" element={<AuditLogsPage />} />
-          <Route path="/system-logs" element={<SystemLogsPage />} />
-          <Route path="/field-config" element={<FieldConfigPage />} />
-          <Route path="/recognition/badges" element={<BadgesPage />} />
-          <Route path="/recognition/list" element={<RecognitionsPage />} />
-          <Route path="/recognition/exchange" element={<ExchangeOrdersPage />} />
-          <Route path="/recognition/products" element={<ProductsPage />} />
-          <Route path="/md-docs" element={<MdDocsPage />} />
-          <Route path="/md-docs/new" element={<MdDocEditorPage />} />
-          <Route path="/md-docs/:id/edit" element={<MdDocEditorPage />} />
-          <Route path="/md-docs/:id/preview" element={<MdDocPreviewPage />} />
+          <Route
+            path="/users"
+            element={
+              <RequirePermission permission="system:user:read">
+                <UsersPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/permissions"
+            element={
+              <RequirePermission permission="system:permission:read">
+                <PermissionsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/audit-logs"
+            element={
+              <RequirePermission permission="system:audit:read">
+                <AuditLogsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/system-logs"
+            element={
+              <RequirePermission permission="system:log:read">
+                <SystemLogsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/field-config"
+            element={
+              <RequirePermission permission="system:field:read">
+                <FieldConfigPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/recognition/badges"
+            element={
+              <RequirePermission permission="recognition:badge:read">
+                <BadgesPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/recognition/list"
+            element={
+              <RequirePermission permission="recognition:recognition:read">
+                <RecognitionsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/recognition/exchange"
+            element={
+              <RequirePermission permission="recognition:exchange:read">
+                <ExchangeOrdersPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/recognition/products"
+            element={
+              <RequirePermission permission="recognition:product:read">
+                <ProductsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            element={
+              <RequirePermission permission="md-doc:md-doc:read">
+                <Outlet />
+              </RequirePermission>
+            }
+          >
+            <Route path="/md-docs" element={<MdDocsPage />} />
+            <Route path="/md-docs/new" element={<MdDocEditorPage />} />
+            <Route path="/md-docs/:id/edit" element={<MdDocEditorPage />} />
+            <Route path="/md-docs/:id/preview" element={<MdDocPreviewPage />} />
+          </Route>
           <Route path="/sample-list" element={<SampleListPage />} />
-          <Route path="/system/exchange-rates" element={<ExchangeRatesPage />} />
+          <Route
+            path="/system/exchange-rates"
+            element={
+              <RequirePermission permission="exchange-rate:rate:read">
+                <ExchangeRatesPage />
+              </RequirePermission>
+            }
+          />
         </Route>
         <Route path="*" element={<Navigate to="/home" replace />} />
       </Routes>
@@ -53,10 +131,7 @@ function AppRoutes() {
 }
 
 function App() {
-  if (qiankunWindow.__POWERED_BY_QIANKUN__) {
-    return <AppRoutes />;
-  }
-
+  // qiankun 子应用同样必须拉 /auth/me，否则权限为空、菜单/按钮无法过滤
   return (
     <AuthGuard>
       <AppRoutes />

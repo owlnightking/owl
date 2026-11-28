@@ -10,7 +10,9 @@ import {
   IconMenuUnfold,
 } from "@arco-design/web-react/icon";
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { filterMenuByPermission } from "@owl/permission";
+import { useAuthStore } from "../../store/auth";
 
 const { Sider, Content } = ArcoLayout;
 
@@ -18,14 +20,16 @@ export interface SiderItem {
   key: string;
   label: string;
   icon?: React.ReactNode;
+  permission?: string;
+  children?: SiderItem[];
 }
 
 export const OWL_SIDER_ITEMS: SiderItem[] = [
-  { key: "/workbench", label: "工作台", icon: <IconHome /> },
-  { key: "/ipd", label: "IPD", icon: <IconEye /> },
-  { key: "/gtm", label: "GTM", icon: <IconList /> },
-  { key: "/isc", label: "ISC", icon: <IconFile /> },
-  { key: "/voc", label: "VOC", icon: <IconTool /> },
+  { key: "/workbench", label: "工作台", icon: <IconHome />, permission: "owl:workbench:view" },
+  { key: "/ipd", label: "IPD", icon: <IconEye />, permission: "ipd:product-line:read" },
+  { key: "/gtm", label: "GTM", icon: <IconList />, permission: "gtm:campaign:read" },
+  { key: "/isc", label: "ISC", icon: <IconFile />, permission: "isc:supplier:read" },
+  { key: "/voc", label: "VOC", icon: <IconTool />, permission: "voc:ticket:read" },
 ];
 
 export const CRON_SIDER_ITEMS: SiderItem[] = [
@@ -42,6 +46,7 @@ interface LayoutProps {
 export function Layout({ siderItems }: LayoutProps) {
   const navigate = useNavigate();
   const location = useLocation();
+  const permissions = useAuthStore((s) => s.user?.permissions);
 
   const [collapsed, setCollapsed] = useState(() => {
     const saved = localStorage.getItem("sider-collapsed");
@@ -52,8 +57,10 @@ export function Layout({ siderItems }: LayoutProps) {
     localStorage.setItem("sider-collapsed", JSON.stringify(collapsed));
   }, [collapsed]);
 
-  const selectedKey = siderItems.find((item) => location.pathname.startsWith(item.key))?.key ?? "/home";
-  const selectedItem = siderItems.find((item) => item.key === selectedKey);
+  const visibleItems = useMemo(() => filterMenuByPermission(siderItems, permissions), [siderItems, permissions]);
+
+  const selectedKey = visibleItems.find((item) => location.pathname.startsWith(item.key))?.key ?? "/workbench";
+  const selectedItem = visibleItems.find((item) => item.key === selectedKey);
 
   const breadcrumbItems = [
     { key: "home", path: "/", label: "首页" },
@@ -75,7 +82,7 @@ export function Layout({ siderItems }: LayoutProps) {
           onClickMenuItem={(key) => navigate(key)}
           style={{ width: "100%" }}
         >
-          {siderItems.map((item) => (
+          {visibleItems.map((item) => (
             <Menu.Item key={item.key}>
               {item.icon}
               <span>{item.label}</span>

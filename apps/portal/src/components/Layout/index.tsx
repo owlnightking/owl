@@ -17,9 +17,10 @@ import {
   IconClockCircle,
 } from "@arco-design/web-react/icon";
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { hasAppAccess } from "@owl/permission";
 import { useAuthStore } from "../../store/auth";
-import huiyouLogo from "../../assets/huiyou-logo.jpg";
+import huiyouLogo from "../assets/huiyou-logo.jpg";
 
 const { Header, Content } = ArcoLayout;
 
@@ -41,6 +42,7 @@ export function Layout() {
   const location = useLocation();
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
+  const permissions = user?.permissions;
 
   const [messageDrawerVisible, setMessageDrawerVisible] = useState(false);
 
@@ -49,6 +51,9 @@ export function Layout() {
   }, []);
 
   const currentApp = location.pathname.split("/")[1];
+
+  // 无该应用任一权限时从业务模块导航中隐藏（超管经 hasAppAccess 放行）
+  const visibleModules = useMemo(() => APP_MODULES.filter((app) => hasAppAccess(permissions, app.key)), [permissions]);
 
   const handleLogout = async () => {
     await logout();
@@ -73,10 +78,10 @@ export function Layout() {
           <span className="text-lg font-semibold text-gray-800">Owl</span>
         </button>
 
-        {/* 中间模块导航 - 仅在子应用页面显示 */}
-        {currentApp && ["owl", "admin", "cron"].includes(currentApp) && (
+        {/* 中间模块导航 - 仅在子应用页面显示；无权限模块不渲染 */}
+        {currentApp && ["owl", "admin", "cron"].includes(currentApp) && visibleModules.length > 0 && (
           <nav className="flex items-center">
-            {APP_MODULES.map((app) => (
+            {visibleModules.map((app) => (
               <button
                 key={app.key}
                 onClick={() => handleSwitchApp(app.path)}

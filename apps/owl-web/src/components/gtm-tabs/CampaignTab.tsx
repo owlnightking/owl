@@ -33,6 +33,7 @@ import {
   IconSearch,
 } from "@arco-design/web-react/icon";
 import { del, get, post, put } from "../../api/client";
+import { Can } from "../Can";
 import { PersonName } from "../PersonName";
 import {
   CAMPAIGN_STATUS_LABELS,
@@ -252,26 +253,28 @@ export function CampaignTab() {
       width: 170,
       render: (_: unknown, record: CampaignItem) => (
         <Space>
-          {record.status === "planned" && (
-            <Tooltip content="开始">
-              <Button type="text" icon={<IconPlayArrow />} onClick={() => void advanceStatus(record, "running")} />
+          <Can permission="gtm:campaign:write">
+            {record.status === "planned" && (
+              <Tooltip content="开始">
+                <Button type="text" icon={<IconPlayArrow />} onClick={() => void advanceStatus(record, "running")} />
+              </Tooltip>
+            )}
+            {record.status === "running" && (
+              <Tooltip content="结束">
+                <Button type="text" icon={<IconPause />} onClick={() => void advanceStatus(record, "ended")} />
+              </Tooltip>
+            )}
+            <Tooltip content="编辑">
+              <Button type="text" icon={<IconEdit />} onClick={() => openDrawer("edit", record)} />
             </Tooltip>
-          )}
-          {record.status === "running" && (
-            <Tooltip content="结束">
-              <Button type="text" icon={<IconPause />} onClick={() => void advanceStatus(record, "ended")} />
+            <Tooltip content="删除">
+              <Popconfirm className="w-56" title="确认删除？" onOk={() => void handleDelete(record)}>
+                <Button type="text" status="danger" icon={<IconDelete />} />
+              </Popconfirm>
             </Tooltip>
-          )}
+          </Can>
           <Tooltip content="详情">
             <Button type="text" icon={<IconEye />} onClick={() => openDrawer("detail", record)} />
-          </Tooltip>
-          <Tooltip content="编辑">
-            <Button type="text" icon={<IconEdit />} onClick={() => openDrawer("edit", record)} />
-          </Tooltip>
-          <Tooltip content="删除">
-            <Popconfirm className="w-56" title="确认删除？" onOk={() => void handleDelete(record)}>
-              <Button type="text" status="danger" icon={<IconDelete />} />
-            </Popconfirm>
           </Tooltip>
         </Space>
       ),
@@ -334,20 +337,22 @@ export function CampaignTab() {
       {/* 操作行：右侧固定「新增」，选中列表数据后新增前多出「批量删除」；不放刷新按钮 */}
       <div className="flex items-center gap-2">
         <div className="ml-auto flex items-center gap-2">
-          {selectedKeys.length > 0 && (
-            <Popconfirm
-              className="w-56"
-              title={`确认删除选中的 ${selectedKeys.length} 项？`}
-              onOk={() => void handleBulkDelete()}
-            >
-              <Tooltip content={`批量删除（${selectedKeys.length}）`}>
-                <Button status="danger" icon={<IconDelete />} />
-              </Tooltip>
-            </Popconfirm>
-          )}
-          <Tooltip content="新增">
-            <Button icon={<IconPlus />} onClick={() => openDrawer("create")} />
-          </Tooltip>
+          <Can permission="gtm:campaign:write">
+            {selectedKeys.length > 0 && (
+              <Popconfirm
+                className="w-56"
+                title={`确认删除选中的 ${selectedKeys.length} 项？`}
+                onOk={() => void handleBulkDelete()}
+              >
+                <Tooltip content={`批量删除（${selectedKeys.length}）`}>
+                  <Button status="danger" icon={<IconDelete />} />
+                </Tooltip>
+              </Popconfirm>
+            )}
+            <Tooltip content="新增">
+              <Button icon={<IconPlus />} onClick={() => openDrawer("create")} />
+            </Tooltip>
+          </Can>
         </div>
       </div>
 

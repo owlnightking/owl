@@ -31,6 +31,7 @@ import {
   IconUser,
 } from "@arco-design/web-react/icon";
 import { del, get, post, put } from "../../api/client";
+import { Can } from "../Can";
 import { PersonName } from "../PersonName";
 import { PersonSelect, type PersonOption } from "../PersonSelect";
 import type {
@@ -360,40 +361,46 @@ export function UserGroupTab() {
           <Tooltip content="详情">
             <Button type="text" icon={<IconEye />} onClick={() => openDrawer("detail", record)} />
           </Tooltip>
-          <Tooltip content="成员">
-            <Button type="text" icon={<IconUser />} onClick={() => openDrawer("members", record)} />
-          </Tooltip>
-          <Tooltip content={record.isSystem ? "系统组不可改角色" : "挂钩角色"}>
-            <Button
-              type="text"
-              icon={<IconLock />}
-              disabled={record.isSystem}
-              onClick={() => openDrawer("roles", record)}
-            />
-          </Tooltip>
-          <Tooltip content="编辑">
-            <Button
-              type="text"
-              icon={<IconEdit />}
-              disabled={groupEditDisabled(record)}
-              onClick={() => openDrawer("edit", record)}
-            />
-          </Tooltip>
-          <Tooltip content={groupDeleteDisabled(record).reason || "删除"}>
-            <Popconfirm
-              className="w-56"
-              title="确认删除该用户组？"
-              disabled={groupDeleteDisabled(record).disabled}
-              onOk={() => removeOne(record.id)}
-            >
+          <Can permission="system:user-group:member">
+            <Tooltip content="成员">
+              <Button type="text" icon={<IconUser />} onClick={() => openDrawer("members", record)} />
+            </Tooltip>
+          </Can>
+          <Can permission="system:user-group:update">
+            <Tooltip content={record.isSystem ? "系统组不可改角色" : "挂钩角色"}>
               <Button
                 type="text"
-                status="danger"
-                icon={<IconDelete />}
-                disabled={groupDeleteDisabled(record).disabled}
+                icon={<IconLock />}
+                disabled={record.isSystem}
+                onClick={() => openDrawer("roles", record)}
               />
-            </Popconfirm>
-          </Tooltip>
+            </Tooltip>
+            <Tooltip content="编辑">
+              <Button
+                type="text"
+                icon={<IconEdit />}
+                disabled={groupEditDisabled(record)}
+                onClick={() => openDrawer("edit", record)}
+              />
+            </Tooltip>
+          </Can>
+          <Can permission="system:user-group:delete">
+            <Tooltip content={groupDeleteDisabled(record).reason || "删除"}>
+              <Popconfirm
+                className="w-56"
+                title="确认删除该用户组？"
+                disabled={groupDeleteDisabled(record).disabled}
+                onOk={() => removeOne(record.id)}
+              >
+                <Button
+                  type="text"
+                  status="danger"
+                  icon={<IconDelete />}
+                  disabled={groupDeleteDisabled(record).disabled}
+                />
+              </Popconfirm>
+            </Tooltip>
+          </Can>
         </Space>
       ),
     },
@@ -490,16 +497,20 @@ export function UserGroupTab() {
 
       {/* 2. 操作行 */}
       <div className="flex items-center justify-end gap-2">
-        {selectedKeys.length > 0 && (
-          <Popconfirm className="w-56" title={`确认删除选中的 ${selectedKeys.length} 项？`} onOk={removeSelected}>
-            <Tooltip content={`批量删除（${selectedKeys.length}）`}>
-              <Button status="danger" icon={<IconDelete />} />
-            </Tooltip>
-          </Popconfirm>
-        )}
-        <Tooltip content="新增">
-          <Button icon={<IconPlus />} onClick={() => openDrawer("create")} />
-        </Tooltip>
+        <Can permission="system:user-group:delete">
+          {selectedKeys.length > 0 && (
+            <Popconfirm className="w-56" title={`确认删除选中的 ${selectedKeys.length} 项？`} onOk={removeSelected}>
+              <Tooltip content={`批量删除（${selectedKeys.length}）`}>
+                <Button status="danger" icon={<IconDelete />} />
+              </Tooltip>
+            </Popconfirm>
+          )}
+        </Can>
+        <Can permission="system:user-group:create">
+          <Tooltip content="新增">
+            <Button icon={<IconPlus />} onClick={() => openDrawer("create")} />
+          </Tooltip>
+        </Can>
       </div>
 
       {/* 3. 列表区 */}

@@ -36,6 +36,7 @@ import {
 import type { SchedulerConfig } from "../types/scheduler";
 import { createScheduler, deleteScheduler, fetchSchedulerPage, triggerTask, updateScheduler } from "../api/scheduler";
 import { fetchFieldConfigs } from "../api/field-config";
+import { Can } from "../components/Can";
 
 interface SelectOption {
   label: string;
@@ -341,22 +342,24 @@ export function TasksPage() {
           <Tooltip content="详情">
             <Button type="text" icon={<IconEye />} onClick={() => openDrawer("detail", record)} />
           </Tooltip>
-          <Tooltip content="编辑">
-            <Button type="text" icon={<IconEdit />} onClick={() => openDrawer("edit", record)} />
-          </Tooltip>
-          <Tooltip content="手动触发">
-            <Button
-              type="text"
-              icon={<IconPlayArrow />}
-              loading={triggering === record.id}
-              onClick={() => void handleTrigger(record)}
-            />
-          </Tooltip>
-          <Tooltip content="删除">
-            <Popconfirm className="w-56" title="确认删除该任务？" onOk={() => removeOne(record)}>
-              <Button type="text" status="danger" icon={<IconDelete />} />
-            </Popconfirm>
-          </Tooltip>
+          <Can permission="cron:task:write">
+            <Tooltip content="编辑">
+              <Button type="text" icon={<IconEdit />} onClick={() => openDrawer("edit", record)} />
+            </Tooltip>
+            <Tooltip content="手动触发">
+              <Button
+                type="text"
+                icon={<IconPlayArrow />}
+                loading={triggering === record.id}
+                onClick={() => void handleTrigger(record)}
+              />
+            </Tooltip>
+            <Tooltip content="删除">
+              <Popconfirm className="w-56" title="确认删除该任务？" onOk={() => removeOne(record)}>
+                <Button type="text" status="danger" icon={<IconDelete />} />
+              </Popconfirm>
+            </Tooltip>
+          </Can>
         </Space>
       ),
     },
@@ -391,16 +394,18 @@ export function TasksPage() {
       {/* 3. 操作行：右侧靠最右是新增；选中数据后其左侧多出批量删除，未选中时不渲染 */}
       <div className="flex items-center gap-2">
         <div className="ml-auto flex items-center gap-2">
-          {selectedKeys.length > 0 && (
-            <Popconfirm className="w-56" title={`确认删除选中的 ${selectedKeys.length} 项？`} onOk={removeSelected}>
-              <Tooltip content={`批量删除（${selectedKeys.length}）`}>
-                <Button status="danger" icon={<IconDelete />} />
-              </Tooltip>
-            </Popconfirm>
-          )}
-          <Tooltip content="新增">
-            <Button icon={<IconPlus />} onClick={() => openDrawer("create")} />
-          </Tooltip>
+          <Can permission="cron:task:write">
+            {selectedKeys.length > 0 && (
+              <Popconfirm className="w-56" title={`确认删除选中的 ${selectedKeys.length} 项？`} onOk={removeSelected}>
+                <Tooltip content={`批量删除（${selectedKeys.length}）`}>
+                  <Button status="danger" icon={<IconDelete />} />
+                </Tooltip>
+              </Popconfirm>
+            )}
+            <Tooltip content="新增">
+              <Button icon={<IconPlus />} onClick={() => openDrawer("create")} />
+            </Tooltip>
+          </Can>
         </div>
       </div>
 

@@ -1,7 +1,9 @@
 import { Layout as ArcoLayout, Menu, Breadcrumb } from "@arco-design/web-react";
 import { IconDashboard, IconFile, IconCalendar, IconMenuFold, IconMenuUnfold } from "@arco-design/web-react/icon";
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { filterMenuByPermission } from "@owl/permission";
+import { useAuthStore } from "../../store/auth";
 
 const { Sider, Content } = ArcoLayout;
 
@@ -9,12 +11,14 @@ export interface SiderItem {
   key: string;
   label: string;
   icon?: React.ReactNode;
+  permission?: string;
+  children?: SiderItem[];
 }
 
 export const CRON_SIDER_ITEMS: SiderItem[] = [
-  { key: "/home", label: "任务中心", icon: <IconDashboard /> },
-  { key: "/tasks", label: "任务列表", icon: <IconCalendar /> },
-  { key: "/logs", label: "执行日志", icon: <IconFile /> },
+  { key: "/home", label: "任务中心", icon: <IconDashboard />, permission: "cron:home:view" },
+  { key: "/tasks", label: "任务列表", icon: <IconCalendar />, permission: "cron:task:read" },
+  { key: "/logs", label: "执行日志", icon: <IconFile />, permission: "cron:log:read" },
 ];
 
 interface LayoutProps {
@@ -24,6 +28,7 @@ interface LayoutProps {
 export function Layout({ siderItems }: LayoutProps) {
   const navigate = useNavigate();
   const location = useLocation();
+  const permissions = useAuthStore((s) => s.user?.permissions);
 
   const [collapsed, setCollapsed] = useState(() => {
     const saved = localStorage.getItem("sider-collapsed");
@@ -34,8 +39,10 @@ export function Layout({ siderItems }: LayoutProps) {
     localStorage.setItem("sider-collapsed", JSON.stringify(collapsed));
   }, [collapsed]);
 
-  const selectedKey = siderItems.find((item) => location.pathname.startsWith(item.key))?.key ?? "/home";
-  const selectedItem = siderItems.find((item) => item.key === selectedKey);
+  const visibleItems = useMemo(() => filterMenuByPermission(siderItems, permissions), [siderItems, permissions]);
+
+  const selectedKey = visibleItems.find((item) => location.pathname.startsWith(item.key))?.key ?? "/home";
+  const selectedItem = visibleItems.find((item) => item.key === selectedKey);
 
   const breadcrumbItems = [
     { key: "home", path: "/", label: "首页" },
@@ -57,7 +64,7 @@ export function Layout({ siderItems }: LayoutProps) {
           onClickMenuItem={(key) => navigate(key)}
           style={{ width: "100%" }}
         >
-          {siderItems.map((item) => (
+          {visibleItems.map((item) => (
             <Menu.Item key={item.key}>
               {item.icon}
               <span>{item.label}</span>

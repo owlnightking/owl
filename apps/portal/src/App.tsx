@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AuthGuard } from "./components/AuthGuard";
+import { RequireAppAccess } from "./components/RequireAppAccess";
 import { Layout } from "./components/Layout";
 import { HomePage } from "./pages/HomePage";
 import { registerAllMicroApps } from "./micro-apps";
@@ -24,9 +25,30 @@ function App() {
       <Routes>
         <Route element={<Layout />}>
           <Route path="/" element={<HomePage />} />
-          <Route path="/admin/*" element={<MicroAppContainer />} />
-          <Route path="/owl/*" element={<MicroAppContainer />} />
-          <Route path="/cron/*" element={<MicroAppContainer />} />
+          <Route
+            path="/admin/*"
+            element={
+              <RequireAppAccess app="admin">
+                <MicroAppContainer />
+              </RequireAppAccess>
+            }
+          />
+          <Route
+            path="/owl/*"
+            element={
+              <RequireAppAccess app="owl">
+                <MicroAppContainer />
+              </RequireAppAccess>
+            }
+          />
+          <Route
+            path="/cron/*"
+            element={
+              <RequireAppAccess app="cron">
+                <MicroAppContainer />
+              </RequireAppAccess>
+            }
+          />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

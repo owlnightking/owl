@@ -259,7 +259,16 @@ export const APP_ROUTES: AppRoutesConfig[] = [
     icon: "IconClock",
     nodes: [
       { code: "cron:home:view", name: "任务中心", type: "page", path: "/home" },
-      { code: "cron:task:read", name: "任务列表", type: "page", path: "/tasks" },
+      {
+        code: "cron:task:read",
+        name: "任务列表",
+        type: "page",
+        path: "/tasks",
+        children: [
+          { code: "cron:task:write", name: "维护任务", type: "button" },
+          { code: "cron:task:trigger", name: "手动触发", type: "button" },
+        ],
+      },
       { code: "cron:log:read", name: "执行日志", type: "page", path: "/logs" },
       { code: "cron:setting:read", name: "系统设置", type: "page", path: "/settings" },
     ],

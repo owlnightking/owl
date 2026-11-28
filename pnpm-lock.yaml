@@ -73,7 +73,7 @@ importers:
         version: 4.0.0
       vite-plugin-qiankun:
         specifier: ^1.0.15
-        version: 1.0.15(typescript@5.9.3)(vite@6.4.3(@types/node@22.20.1)(jiti@1.21.7)(terser@5.50.0)(tsx@4.23.12))
+        version: 1.0.15(typescript@5.9.3)(vite@6.4.3(@types/node@22.20.1)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.12))
       zustand:
         specifier: ^5.0.0
         version: 5.0.14(@types/react@19.2.18)(immer@11.1.18)(react@19.2.8)(use-sync-external-store@1.6.0(react@19.2.8))
@@ -86,7 +86,7 @@ importers:
         version: 19.2.4(@types/react@19.2.18)
       '@vitejs/plugin-react':
         specifier: ^4.3.3
-        version: 4.7.0(vite@6.4.3(@types/node@22.20.1)(jiti@1.21.7)(terser@5.50.0)(tsx@4.23.12))
+        version: 4.7.0(vite@6.4.3(@types/node@22.20.1)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.12))
       autoprefixer:
         specifier: ^10.5.4
         version: 10.5.4(postcss@8.5.26)
@@ -98,7 +98,7 @@ importers:
         version: 5.9.3
       vite:
         specifier: ^6.0.0
-        version: 6.4.3(@types/node@22.20.1)(jiti@1.21.7)(terser@5.50.0)(tsx@4.23.12)
+        version: 6.4.3(@types/node@22.20.1)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.12)
 
   apps/api-service:
     dependencies:
@@ -245,6 +245,9 @@ importers:
       '@arco-design/web-react':
         specifier: ^2.66.0
         version: 2.66.16(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@owl/permission':
+        specifier: workspace:*
+        version: link:../../packages/permission
       '@owl/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -361,6 +364,9 @@ importers:
       '@arco-design/web-react':
         specifier: ^2.66.0
         version: 2.66.16(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@owl/permission':
+        specifier: workspace:*
+        version: link:../../packages/permission
       '@owl/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -384,7 +390,7 @@ importers:
         version: 6.30.4(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       vite-plugin-qiankun:
         specifier: ^1.0.15
-        version: 1.0.15(typescript@5.9.3)(vite@6.4.3(@types/node@22.20.1)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.12))
+        version: 1.0.15(typescript@5.9.3)(vite@6.4.3(@types/node@22.20.1)(jiti@1.21.7)(terser@5.50.0)(tsx@4.23.12))
       zustand:
         specifier: ^5.0.0
         version: 5.0.14(@types/react@19.2.18)(immer@11.1.18)(react@19.2.8)(use-sync-external-store@1.6.0(react@19.2.8))
@@ -397,7 +403,7 @@ importers:
         version: 19.2.4(@types/react@19.2.18)
       '@vitejs/plugin-react':
         specifier: ^4.3.3
-        version: 4.7.0(vite@6.4.3(@types/node@22.20.1)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.12))
+        version: 4.7.0(vite@6.4.3(@types/node@22.20.1)(jiti@1.21.7)(terser@5.50.0)(tsx@4.23.12))
       autoprefixer:
         specifier: ^10.5.4
         version: 10.5.4(postcss@8.5.26)
@@ -409,7 +415,7 @@ importers:
         version: 5.9.3
       vite:
         specifier: ^6.0.0
-        version: 6.4.3(@types/node@22.20.1)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.12)
+        version: 6.4.3(@types/node@22.20.1)(jiti@1.21.7)(terser@5.50.0)(tsx@4.23.12)
 
   apps/portal:
     dependencies:
@@ -484,6 +490,9 @@ importers:
       typescript:
         specifier: ^5.6.2
         version: 5.9.3
+      vitest:
+        specifier: ^4.1.10
+        version: 4.1.10(@types/node@22.20.1)(vite@6.4.3(@types/node@22.20.1)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.12))
 
   packages/shared:
     devDependencies:

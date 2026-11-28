@@ -26,6 +26,7 @@ import {
 } from "@arco-design/web-react";
 import { IconDelete, IconEdit, IconEye, IconPlus, IconRefresh, IconSearch } from "@arco-design/web-react/icon";
 import { del, get, post, put } from "../../api/client";
+import { Can } from "../../components/Can";
 import {
   VOC_CATEGORY_LABELS,
   VOC_SOURCE_LABELS,
@@ -269,36 +270,38 @@ export function VocPage() {
       render: (_: unknown, record: VocTicketItem) => (
         <Space>
           {/* 状态推进是 VOC 特有动作：保留短文字按钮，语义比通用 icon 更直观 */}
-          {record.status === "new" && (
-            <Tooltip content="归类为已归类">
-              <Button type="text" size="small" onClick={() => void advanceStatus(record, "triaged")}>
-                归类
-              </Button>
+          <Can permission="voc:ticket:write">
+            {record.status === "new" && (
+              <Tooltip content="归类为已归类">
+                <Button type="text" size="small" onClick={() => void advanceStatus(record, "triaged")}>
+                  归类
+                </Button>
+              </Tooltip>
+            )}
+            {record.status === "triaged" && (
+              <Tooltip content="推进为已解决">
+                <Button type="text" size="small" onClick={() => void advanceStatus(record, "resolved")}>
+                  解决
+                </Button>
+              </Tooltip>
+            )}
+            <Tooltip content="编辑">
+              <Button type="text" icon={<IconEdit />} onClick={() => openEdit(record)} />
             </Tooltip>
-          )}
-          {record.status === "triaged" && (
-            <Tooltip content="推进为已解决">
-              <Button type="text" size="small" onClick={() => void advanceStatus(record, "resolved")}>
-                解决
-              </Button>
+            <Tooltip content="删除">
+              <Popconfirm
+                className="w-56"
+                title="确认删除？"
+                onOk={() => {
+                  void remove(record);
+                }}
+              >
+                <Button type="text" status="danger" icon={<IconDelete />} />
+              </Popconfirm>
             </Tooltip>
-          )}
+          </Can>
           <Tooltip content="详情">
             <Button type="text" icon={<IconEye />} onClick={() => openDetail(record)} />
-          </Tooltip>
-          <Tooltip content="编辑">
-            <Button type="text" icon={<IconEdit />} onClick={() => openEdit(record)} />
-          </Tooltip>
-          <Tooltip content="删除">
-            <Popconfirm
-              className="w-56"
-              title="确认删除？"
-              onOk={() => {
-                void remove(record);
-              }}
-            >
-              <Button type="text" status="danger" icon={<IconDelete />} />
-            </Popconfirm>
           </Tooltip>
         </Space>
       ),
@@ -367,22 +370,24 @@ export function VocPage() {
       {/* 3. 操作行：选中后批量删除 + 右侧「新增」；不放刷新按钮 */}
       <div className="flex items-center gap-2">
         <div className="ml-auto flex items-center gap-2">
-          {selectedKeys.length > 0 && (
-            <Popconfirm
-              className="w-56"
-              title={`确认删除选中的 ${selectedKeys.length} 项？`}
-              onOk={() => {
-                void handleBulkDelete();
-              }}
-            >
-              <Tooltip content={`批量删除（${selectedKeys.length}）`}>
-                <Button status="danger" icon={<IconDelete />} />
-              </Tooltip>
-            </Popconfirm>
-          )}
-          <Tooltip content="新增">
-            <Button icon={<IconPlus />} onClick={openCreate} />
-          </Tooltip>
+          <Can permission="voc:ticket:write">
+            {selectedKeys.length > 0 && (
+              <Popconfirm
+                className="w-56"
+                title={`确认删除选中的 ${selectedKeys.length} 项？`}
+                onOk={() => {
+                  void handleBulkDelete();
+                }}
+              >
+                <Tooltip content={`批量删除（${selectedKeys.length}）`}>
+                  <Button status="danger" icon={<IconDelete />} />
+                </Tooltip>
+              </Popconfirm>
+            )}
+            <Tooltip content="新增">
+              <Button icon={<IconPlus />} onClick={openCreate} />
+            </Tooltip>
+          </Can>
         </div>
       </div>
 

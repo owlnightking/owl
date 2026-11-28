@@ -1,7 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { UsageTracker } from "@owl/usage-tracker";
-import { qiankunWindow } from "vite-plugin-qiankun/dist/helper";
 import { AuthGuard } from "./components/AuthGuard";
+import { RequirePermission } from "./components/RequirePermission";
 import { Layout, OWL_SIDER_ITEMS } from "./components/Layout";
 import { WorkbenchPage } from "./pages/workbench/WorkbenchPage";
 import { ProductLinesPage } from "./pages/ipd/ProductLinesPage";
@@ -18,12 +18,54 @@ function AppRoutes() {
       <Routes>
         <Route path="/" element={<Navigate to="/workbench" replace />} />
         <Route element={<Layout siderItems={OWL_SIDER_ITEMS} />}>
-          <Route path="/workbench" element={<WorkbenchPage />} />
-          <Route path="/ipd" element={<ProductLinesPage />} />
-          <Route path="/ipd/product-lines/:id" element={<ProductLineDetailPage />} />
-          <Route path="/gtm" element={<GtmPage />} />
-          <Route path="/isc" element={<IscPage />} />
-          <Route path="/voc" element={<VocPage />} />
+          <Route
+            path="/workbench"
+            element={
+              <RequirePermission permission="owl:workbench:view">
+                <WorkbenchPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/ipd"
+            element={
+              <RequirePermission permission="ipd:product-line:read">
+                <ProductLinesPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/ipd/product-lines/:id"
+            element={
+              <RequirePermission permission="ipd:product-line:read">
+                <ProductLineDetailPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/gtm"
+            element={
+              <RequirePermission permission="gtm:campaign:read">
+                <GtmPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/isc"
+            element={
+              <RequirePermission permission="isc:supplier:read">
+                <IscPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/voc"
+            element={
+              <RequirePermission permission="voc:ticket:read">
+                <VocPage />
+              </RequirePermission>
+            }
+          />
         </Route>
         <Route path="*" element={<Navigate to="/workbench" replace />} />
       </Routes>
@@ -32,10 +74,6 @@ function AppRoutes() {
 }
 
 function App() {
-  if (qiankunWindow.__POWERED_BY_QIANKUN__) {
-    return <AppRoutes />;
-  }
-
   return (
     <AuthGuard>
       <AppRoutes />

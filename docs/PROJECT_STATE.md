@@ -198,11 +198,12 @@
 
 <!-- AUTO-TESTS-BEGIN -->
 
-| 目录              | spec 数量 |
-| ----------------- | --------- |
-| apps/api-service  | 8         |
-| apps/cron-service | 2         |
-| **合计**          | **10**    |
+| 目录                | spec 数量 |
+| ------------------- | --------- |
+| apps/api-service    | 8         |
+| apps/cron-service   | 2         |
+| packages/permission | 1         |
+| **合计**            | **11**    |
 
 <!-- AUTO-TESTS-END -->
 

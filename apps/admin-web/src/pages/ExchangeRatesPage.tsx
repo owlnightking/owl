@@ -33,6 +33,7 @@ import {
   IconSearch,
 } from "@arco-design/web-react/icon";
 import { del, get, post, put } from "../api/client";
+import { Can } from "../components/Can";
 
 interface ExchangeRateItem {
   id: number;
@@ -256,30 +257,32 @@ export function ExchangeRatesPage() {
           <Tooltip content="详情">
             <Button type="text" icon={<IconEye />} onClick={() => openDrawer("detail", record)} />
           </Tooltip>
-          {/* 校验 / 取消校验是本页特有动作：用语义 icon + Tooltip 表达切换含义 */}
-          <Tooltip content={record.verified ? "取消校验" : "标记已校验"}>
-            <Button
-              type="text"
-              icon={record.verified ? <IconCloseCircle /> : <IconCheckCircle />}
-              onClick={() => {
-                void handleVerify(record);
-              }}
-            />
-          </Tooltip>
-          <Tooltip content="编辑">
-            <Button type="text" icon={<IconEdit />} onClick={() => openDrawer("edit", record)} />
-          </Tooltip>
-          <Tooltip content="删除">
-            <Popconfirm
-              className="w-56"
-              title="确认删除该汇率记录？"
-              onOk={() => {
-                void handleDelete(record);
-              }}
-            >
-              <Button type="text" status="danger" icon={<IconDelete />} />
-            </Popconfirm>
-          </Tooltip>
+          <Can permission="exchange-rate:rate:write">
+            {/* 校验 / 取消校验是本页特有动作：用语义 icon + Tooltip 表达切换含义 */}
+            <Tooltip content={record.verified ? "取消校验" : "标记已校验"}>
+              <Button
+                type="text"
+                icon={record.verified ? <IconCloseCircle /> : <IconCheckCircle />}
+                onClick={() => {
+                  void handleVerify(record);
+                }}
+              />
+            </Tooltip>
+            <Tooltip content="编辑">
+              <Button type="text" icon={<IconEdit />} onClick={() => openDrawer("edit", record)} />
+            </Tooltip>
+            <Tooltip content="删除">
+              <Popconfirm
+                className="w-56"
+                title="确认删除该汇率记录？"
+                onOk={() => {
+                  void handleDelete(record);
+                }}
+              >
+                <Button type="text" status="danger" icon={<IconDelete />} />
+              </Popconfirm>
+            </Tooltip>
+          </Can>
         </Space>
       ),
     },
@@ -325,22 +328,24 @@ export function ExchangeRatesPage() {
       {/* 3. 操作行：选中后批量删除 + 右侧「新增」；不放刷新按钮 */}
       <div className="flex items-center gap-2">
         <div className="ml-auto flex items-center gap-2">
-          {selectedKeys.length > 0 && (
-            <Popconfirm
-              className="w-56"
-              title={`确认删除选中的 ${selectedKeys.length} 项？`}
-              onOk={() => {
-                void handleBulkDelete();
-              }}
-            >
-              <Tooltip content={`批量删除（${selectedKeys.length}）`}>
-                <Button status="danger" icon={<IconDelete />} />
-              </Tooltip>
-            </Popconfirm>
-          )}
-          <Tooltip content="新增">
-            <Button icon={<IconPlus />} onClick={() => openDrawer("create")} />
-          </Tooltip>
+          <Can permission="exchange-rate:rate:write">
+            {selectedKeys.length > 0 && (
+              <Popconfirm
+                className="w-56"
+                title={`确认删除选中的 ${selectedKeys.length} 项？`}
+                onOk={() => {
+                  void handleBulkDelete();
+                }}
+              >
+                <Tooltip content={`批量删除（${selectedKeys.length}）`}>
+                  <Button status="danger" icon={<IconDelete />} />
+                </Tooltip>
+              </Popconfirm>
+            )}
+            <Tooltip content="新增">
+              <Button icon={<IconPlus />} onClick={() => openDrawer("create")} />
+            </Tooltip>
+          </Can>
         </div>
       </div>
 

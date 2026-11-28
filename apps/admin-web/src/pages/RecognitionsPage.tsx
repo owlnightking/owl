@@ -22,6 +22,7 @@ import {
 import { IconCheck, IconClose, IconPushpin } from "@arco-design/web-react/icon";
 import type { ColumnProps } from "@arco-design/web-react/es/Table";
 import { get, put } from "../api/client";
+import { Can } from "../components/Can";
 import { PersonName } from "../components/PersonName";
 
 type RecognitionStatus = "pending" | "approved" | "rejected";
@@ -181,35 +182,39 @@ export function RecognitionsPage() {
       render: (_: unknown, record: RecognitionItem) => {
         if (record.status === "pending") {
           return (
-            <Space>
-              <Tooltip content="通过">
-                <Button
-                  type="text"
-                  icon={<IconCheck />}
-                  onClick={() => void runAction(record.id, "approve", "已通过")}
-                />
-              </Tooltip>
-              <Tooltip content="驳回">
-                <Popconfirm
-                  className="w-56"
-                  title="确认驳回该认可（不产币）？"
-                  onOk={() => runAction(record.id, "reject", "已驳回")}
-                >
-                  <Button type="text" status="danger" icon={<IconClose />} />
-                </Popconfirm>
-              </Tooltip>
-            </Space>
+            <Can permission="recognition:recognition:approve" fallback={<span className="text-gray-400">-</span>}>
+              <Space>
+                <Tooltip content="通过">
+                  <Button
+                    type="text"
+                    icon={<IconCheck />}
+                    onClick={() => void runAction(record.id, "approve", "已通过")}
+                  />
+                </Tooltip>
+                <Tooltip content="驳回">
+                  <Popconfirm
+                    className="w-56"
+                    title="确认驳回该认可（不产币）？"
+                    onOk={() => runAction(record.id, "reject", "已驳回")}
+                  >
+                    <Button type="text" status="danger" icon={<IconClose />} />
+                  </Popconfirm>
+                </Tooltip>
+              </Space>
+            </Can>
           );
         }
         if (record.status === "approved") {
           return (
-            <Tooltip content={record.pinned ? "取消置顶" : "置顶"}>
-              <Button
-                type="text"
-                icon={<IconPushpin />}
-                onClick={() => void runAction(record.id, "pin", record.pinned ? "已取消置顶" : "已置顶")}
-              />
-            </Tooltip>
+            <Can permission="recognition:recognition:approve" fallback={<span className="text-gray-400">-</span>}>
+              <Tooltip content={record.pinned ? "取消置顶" : "置顶"}>
+                <Button
+                  type="text"
+                  icon={<IconPushpin />}
+                  onClick={() => void runAction(record.id, "pin", record.pinned ? "已取消置顶" : "已置顶")}
+                />
+              </Tooltip>
+            </Can>
           );
         }
         return <span className="text-gray-400">-</span>;

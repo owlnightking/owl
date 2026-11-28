@@ -22,6 +22,7 @@ import {
 } from "@arco-design/web-react";
 import { IconDelete, IconEdit, IconEye, IconPlus, IconRefresh, IconSearch } from "@arco-design/web-react/icon";
 import { del, get, post, put } from "../../api/client";
+import { Can } from "../Can";
 import { SUPPLIER_STATUS_LABELS, type PageData, type SupplierItem } from "../../api/pipeline";
 import { notifyError } from "./common";
 
@@ -215,14 +216,16 @@ export function SupplierTab() {
           <Tooltip content="详情">
             <Button type="text" icon={<IconEye />} onClick={() => openDrawer("detail", record)} />
           </Tooltip>
-          <Tooltip content="编辑">
-            <Button type="text" icon={<IconEdit />} onClick={() => openDrawer("edit", record)} />
-          </Tooltip>
-          <Tooltip content="删除">
-            <Popconfirm className="w-56" title="确认删除？" onOk={() => void handleDelete(record)}>
-              <Button type="text" status="danger" icon={<IconDelete />} />
-            </Popconfirm>
-          </Tooltip>
+          <Can permission="isc:supplier:write">
+            <Tooltip content="编辑">
+              <Button type="text" icon={<IconEdit />} onClick={() => openDrawer("edit", record)} />
+            </Tooltip>
+            <Tooltip content="删除">
+              <Popconfirm className="w-56" title="确认删除？" onOk={() => void handleDelete(record)}>
+                <Button type="text" status="danger" icon={<IconDelete />} />
+              </Popconfirm>
+            </Tooltip>
+          </Can>
         </Space>
       ),
     },
@@ -263,20 +266,22 @@ export function SupplierTab() {
 
       <div className="flex items-center gap-2">
         <div className="ml-auto flex items-center gap-2">
-          {selectedKeys.length > 0 && (
-            <Popconfirm
-              className="w-56"
-              title={`确认删除选中的 ${selectedKeys.length} 项？`}
-              onOk={() => void handleBulkDelete()}
-            >
-              <Tooltip content={`批量删除（${selectedKeys.length}）`}>
-                <Button status="danger" icon={<IconDelete />} />
-              </Tooltip>
-            </Popconfirm>
-          )}
-          <Tooltip content="新增">
-            <Button icon={<IconPlus />} onClick={() => openDrawer("create")} />
-          </Tooltip>
+          <Can permission="isc:supplier:write">
+            {selectedKeys.length > 0 && (
+              <Popconfirm
+                className="w-56"
+                title={`确认删除选中的 ${selectedKeys.length} 项？`}
+                onOk={() => void handleBulkDelete()}
+              >
+                <Tooltip content={`批量删除（${selectedKeys.length}）`}>
+                  <Button status="danger" icon={<IconDelete />} />
+                </Tooltip>
+              </Popconfirm>
+            )}
+            <Tooltip content="新增">
+              <Button icon={<IconPlus />} onClick={() => openDrawer("create")} />
+            </Tooltip>
+          </Can>
         </div>
       </div>
 

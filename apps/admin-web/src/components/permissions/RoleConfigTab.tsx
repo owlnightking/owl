@@ -22,6 +22,7 @@ import {
 } from "@arco-design/web-react";
 import { IconDelete, IconEdit, IconPlus, IconRefresh, IconSearch } from "@arco-design/web-react/icon";
 import { del, get, post, put } from "../../api/client";
+import { Can } from "../Can";
 import {
   TYPE_LABEL,
   type PermissionTreeNode,
@@ -379,33 +380,37 @@ export function RoleConfigTab() {
         <span className="truncate font-medium text-gray-800">{node.name}</span>
         {node.code ? <span className="truncate font-mono text-xs text-gray-400">{node.code}</span> : null}
         <Space size={2} className="ml-auto shrink-0">
-          {canAdd ? (
-            <Tooltip content="添加按钮 / Tab">
-              <Button
-                type="text"
-                size="small"
-                icon={<IconPlus />}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setAddParentKey(node.key);
-                  openDrawer("add-node");
-                }}
-              />
-            </Tooltip>
-          ) : null}
-          {canDelete ? (
-            <Popconfirm className="w-56" title="确认删除该节点及其子节点？" onOk={() => void removeNode(node)}>
-              <Tooltip content="删除">
+          <Can permission="system:permission:create">
+            {canAdd ? (
+              <Tooltip content="添加按钮 / Tab">
                 <Button
                   type="text"
-                  status="danger"
                   size="small"
-                  icon={<IconDelete />}
-                  onClick={(e) => e.stopPropagation()}
+                  icon={<IconPlus />}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setAddParentKey(node.key);
+                    openDrawer("add-node");
+                  }}
                 />
               </Tooltip>
-            </Popconfirm>
-          ) : null}
+            ) : null}
+          </Can>
+          <Can permission="system:permission:delete">
+            {canDelete ? (
+              <Popconfirm className="w-56" title="确认删除该节点及其子节点？" onOk={() => void removeNode(node)}>
+                <Tooltip content="删除">
+                  <Button
+                    type="text"
+                    status="danger"
+                    size="small"
+                    icon={<IconDelete />}
+                    onClick={(e) => e.stopPropagation()}
+                  />
+                </Tooltip>
+              </Popconfirm>
+            ) : null}
+          </Can>
         </Space>
       </span>
     );
@@ -437,9 +442,11 @@ export function RoleConfigTab() {
         <div className="flex w-[420px] shrink-0 flex-col gap-3">
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium text-gray-700">角色（{total}）</span>
-            <Tooltip content="新增角色">
-              <Button type="primary" size="small" icon={<IconPlus />} onClick={() => openDrawer("create")} />
-            </Tooltip>
+            <Can permission="system:role:create">
+              <Tooltip content="新增角色">
+                <Button type="primary" size="small" icon={<IconPlus />} onClick={() => openDrawer("create")} />
+              </Tooltip>
+            </Can>
           </div>
           <Spin loading={loading} dot block>
             <div className="flex max-h-[420px] flex-col gap-1 overflow-y-auto">
@@ -466,35 +473,39 @@ export function RoleConfigTab() {
                       }}
                     >
                       <span className="min-w-0 flex-1 truncate text-sm text-gray-800">{record.name}</span>
-                      <Tooltip content={isEditDisabled ? "系统角色不可编辑名称" : "编辑"}>
-                        <Button
-                          type="text"
-                          size="small"
-                          icon={<IconEdit />}
-                          disabled={isEditDisabled}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            openDrawer("edit", record);
-                          }}
-                        />
-                      </Tooltip>
-                      <Tooltip content={deleteState.reason || "删除"}>
-                        <Popconfirm
-                          className="w-56"
-                          title="确认删除该角色？"
-                          disabled={deleteState.disabled}
-                          onOk={() => removeOne(record.id)}
-                        >
+                      <Can permission="system:role:update">
+                        <Tooltip content={isEditDisabled ? "系统角色不可编辑名称" : "编辑"}>
                           <Button
                             type="text"
-                            status="danger"
                             size="small"
-                            icon={<IconDelete />}
-                            disabled={deleteState.disabled}
-                            onClick={(e) => e.stopPropagation()}
+                            icon={<IconEdit />}
+                            disabled={isEditDisabled}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openDrawer("edit", record);
+                            }}
                           />
-                        </Popconfirm>
-                      </Tooltip>
+                        </Tooltip>
+                      </Can>
+                      <Can permission="system:role:delete">
+                        <Tooltip content={deleteState.reason || "删除"}>
+                          <Popconfirm
+                            className="w-56"
+                            title="确认删除该角色？"
+                            disabled={deleteState.disabled}
+                            onOk={() => removeOne(record.id)}
+                          >
+                            <Button
+                              type="text"
+                              status="danger"
+                              size="small"
+                              icon={<IconDelete />}
+                              disabled={deleteState.disabled}
+                              onClick={(e) => e.stopPropagation()}
+                            />
+                          </Popconfirm>
+                        </Tooltip>
+                      </Can>
                     </div>
                   );
                 })
@@ -543,15 +554,17 @@ export function RoleConfigTab() {
                 <IconRefresh className="mr-1" />
                 刷新
               </Button>
-              <Button
-                size="small"
-                type="primary"
-                disabled={!selectedRole || !treeDirty}
-                loading={savingTree}
-                onClick={saveTree}
-              >
-                保存权限
-              </Button>
+              <Can permission="system:role:grant">
+                <Button
+                  size="small"
+                  type="primary"
+                  disabled={!selectedRole || !treeDirty}
+                  loading={savingTree}
+                  onClick={saveTree}
+                >
+                  保存权限
+                </Button>
+              </Can>
             </Space>
           </div>
 
