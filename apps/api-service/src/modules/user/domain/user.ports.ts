@@ -21,7 +21,8 @@ export interface UserListItem {
   avatarUrl: string | null;
   email: string | null;
   status: string;
-  department: UserDepartmentBrief | null;
+  /** 全部所属部门（来自飞书 department_ids，可多选） */
+  departments: UserDepartmentBrief[];
   lastLoginAt: Date | null;
   createdAt: Date;
   groups: UserGroupBrief[];

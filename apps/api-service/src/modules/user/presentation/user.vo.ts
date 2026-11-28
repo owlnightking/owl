@@ -51,8 +51,8 @@ export class UserVo {
   @ApiProperty({ description: "状态（active / disabled）", example: "active" })
   status!: string;
 
-  @ApiProperty({ description: "所属部门", nullable: true, type: UserDepartmentBriefVo })
-  department!: UserDepartmentBriefVo | null;
+  @ApiProperty({ description: "所属部门（可多选）", type: [UserDepartmentBriefVo] })
+  departments!: UserDepartmentBriefVo[];
 
   @ApiProperty({ description: "最近登录时间", nullable: true, example: "2026-09-20T10:00:00.000Z" })
   lastLoginAt!: Date | null;

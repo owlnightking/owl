@@ -53,8 +53,8 @@ export class UserGroupMemberVo {
   @ApiProperty({ description: "工号", nullable: true, example: "001" })
   employeeNo!: string | null;
 
-  @ApiProperty({ description: "部门名称", nullable: true, example: "流程与IT中心" })
-  departmentName!: string | null;
+  @ApiProperty({ description: "所属部门名称（可多选）", type: [String], example: ["流程与IT中心", "产品与研发中心"] })
+  departmentNames!: string[];
 
   @ApiProperty({ description: "邮箱", nullable: true })
   email!: string | null;

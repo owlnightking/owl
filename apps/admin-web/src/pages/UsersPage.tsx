@@ -50,7 +50,7 @@ interface UserItem {
   avatarUrl: string | null;
   email: string | null;
   status: UserStatus;
-  department: UserDepartmentBrief | null;
+  departments: UserDepartmentBrief[];
   lastLoginAt: string | null;
   createdAt: string;
   groups: UserGroupBrief[];
@@ -66,11 +66,15 @@ interface UserPageData {
 const DEFAULT_PAGE_SIZE = 10;
 const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
 const STATUS_TEXT: Record<UserStatus, string> = { active: "启用", disabled: "禁用" };
-// 列宽合计：姓名 160 + 别称 100 + 工号 100 + 部门 180 + unionId 180 + 邮箱 200 + 用户组 180 + 状态 90 + 最近登录 160 + 操作 140。增删列时同步
-const TABLE_SCROLL_X = 1490;
+// 列宽合计：姓名 160 + 别称 100 + 工号 100 + 部门 220 + unionId 180 + 邮箱 200 + 用户组 180 + 状态 90 + 最近登录 160 + 操作 140。增删列时同步
+const TABLE_SCROLL_X = 1530;
 
 function formatTime(value: string | null): string {
   return value ? new Date(value).toLocaleString() : "-";
+}
+
+function joinDepartmentPaths(departments: UserDepartmentBrief[]): string {
+  return departments.map((item) => item.path).join("、");
 }
 
 export function UsersPage() {
@@ -176,16 +180,19 @@ export function UsersPage() {
     },
     {
       title: "部门",
-      dataIndex: "department",
-      width: 180,
-      render: (department: UserDepartmentBrief | null) =>
-        department ? (
-          <Tooltip content={department.path}>
-            <span className="block max-w-[160px] truncate">{department.path}</span>
+      dataIndex: "departments",
+      width: 220,
+      render: (departments: UserDepartmentBrief[]) => {
+        if (departments.length === 0) {
+          return <span className="text-gray-400">-</span>;
+        }
+        const text = joinDepartmentPaths(departments);
+        return (
+          <Tooltip content={text}>
+            <span className="block max-w-[200px] truncate">{text}</span>
           </Tooltip>
-        ) : (
-          <span className="text-gray-400">-</span>
-        ),
+        );
+      },
     },
     {
       title: "unionId",
@@ -330,7 +337,13 @@ export function UsersPage() {
             { label: "姓名", value: <PersonName name={drawerRecord?.name} avatarUrl={drawerRecord?.avatarUrl} /> },
             { label: "别称", value: drawerRecord?.nickname ?? "-" },
             { label: "工号", value: drawerRecord?.employeeNo ?? "-" },
-            { label: "部门", value: drawerRecord?.department?.path ?? "-" },
+            {
+              label: "部门",
+              value:
+                drawerRecord && drawerRecord.departments.length > 0
+                  ? joinDepartmentPaths(drawerRecord.departments)
+                  : "-",
+            },
             { label: "unionId", value: drawerRecord?.unionId ?? "-" },
             { label: "邮箱", value: drawerRecord?.email ?? "-" },
             {

@@ -419,16 +419,19 @@ export function UserGroupTab() {
     },
     {
       title: "部门",
-      dataIndex: "departmentName",
-      width: 120,
-      render: (value: string | null) =>
-        value ? (
-          <Tooltip content={value}>
-            <span className="block truncate">{value}</span>
+      dataIndex: "departmentNames",
+      width: 140,
+      render: (departmentNames: string[]) => {
+        if (departmentNames.length === 0) {
+          return "-";
+        }
+        const text = departmentNames.join("、");
+        return (
+          <Tooltip content={text}>
+            <span className="block truncate">{text}</span>
           </Tooltip>
-        ) : (
-          "-"
-        ),
+        );
+      },
     },
     {
       title: "状态",
@@ -613,7 +616,7 @@ export function UserGroupTab() {
             />
             <div className="text-sm font-medium text-gray-800">当前成员</div>
             <Spin loading={memberLoading} dot>
-              <Table rowKey="id" columns={memberColumns} data={members} pagination={false} scroll={{ x: 570 }} />
+              <Table rowKey="id" columns={memberColumns} data={members} pagination={false} scroll={{ x: 590 }} />
             </Spin>
             <div className="flex justify-end">
               <Pagination

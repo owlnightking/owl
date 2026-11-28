@@ -28,9 +28,52 @@ type GroupRow = {
   _count: { members: number };
 };
 
+type MemberDeptIndex = {
+  byOpenId: Map<string, string>;
+  byFeishuId: Map<string, string>;
+};
+
 @Injectable()
 export class PrismaUserGroupRepository implements UserGroupRepositoryPort {
   constructor(@Inject(DATABASE_CLIENT) private readonly prisma: PrismaClient) {}
+
+  private async loadMemberDeptIndex(): Promise<MemberDeptIndex> {
+    const depts = await this.prisma.department.findMany({
+      where: { deletedAt: null },
+      select: { name: true, feishuDepartmentId: true, openDepartmentId: true },
+    });
+    const byOpenId = new Map<string, string>();
+    const byFeishuId = new Map<string, string>();
+    for (const d of depts) {
+      byFeishuId.set(d.feishuDepartmentId, d.name);
+      if (d.openDepartmentId) byOpenId.set(d.openDepartmentId, d.name);
+    }
+    return { byOpenId, byFeishuId };
+  }
+
+  private resolveDepartmentNames(
+    departmentIds: unknown,
+    primaryDepartmentId: string | null,
+    index: MemberDeptIndex
+  ): string[] {
+    const rawIds = Array.isArray(departmentIds)
+      ? departmentIds.filter((item): item is string => typeof item === "string" && item.length > 0)
+      : [];
+    const names: string[] = [];
+    const seen = new Set<string>();
+    for (const id of rawIds) {
+      const name = index.byOpenId.get(id) ?? index.byFeishuId.get(id);
+      if (name && !seen.has(name)) {
+        seen.add(name);
+        names.push(name);
+      }
+    }
+    if (names.length === 0 && primaryDepartmentId) {
+      const name = index.byFeishuId.get(primaryDepartmentId) ?? index.byOpenId.get(primaryDepartmentId);
+      if (name) names.push(name);
+    }
+    return names;
+  }
 
   private toItem(raw: GroupRow): UserGroupItem {
     return {
@@ -132,13 +175,20 @@ export class PrismaUserGroupRepository implements UserGroupRepositoryPort {
           : {}),
       },
     };
-    const [rows, total] = await Promise.all([
+    const [rows, total, deptIndex] = await Promise.all([
       this.prisma.userGroupMember.findMany({
         where,
         include: {
           user: {
-            include: {
-              department: { where: { deletedAt: null }, select: { name: true } },
+            select: {
+              id: true,
+              name: true,
+              employeeNo: true,
+              email: true,
+              avatar640: true,
+              status: true,
+              departmentIds: true,
+              departmentId: true,
             },
           },
         },
@@ -147,13 +197,14 @@ export class PrismaUserGroupRepository implements UserGroupRepositoryPort {
         take: query.pageSize,
       }),
       this.prisma.userGroupMember.count({ where }),
+      this.loadMemberDeptIndex(),
     ]);
     return {
       items: rows.map((row) => ({
         id: row.user.id,
         name: row.user.name,
         employeeNo: row.user.employeeNo,
-        departmentName: row.user.department?.name ?? null,
+        departmentNames: this.resolveDepartmentNames(row.user.departmentIds, row.user.departmentId, deptIndex),
         email: row.user.email,
         avatarUrl: row.user.avatar640,
         status: row.user.status,

@@ -52,7 +52,7 @@ export interface UserGroupMemberItem {
   id: number;
   name: string;
   employeeNo: string | null;
-  departmentName: string | null;
+  departmentNames: string[];
   email: string | null;
   avatarUrl: string | null;
   status: string;

@@ -19,7 +19,8 @@ export interface UserGroupMemberItem {
   id: number;
   name: string;
   employeeNo: string | null;
-  departmentName: string | null;
+  /** 全部所属部门名称（可多选） */
+  departmentNames: string[];
   email: string | null;
   avatarUrl: string | null;
   status: string;
