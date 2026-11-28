@@ -170,6 +170,7 @@ jobs:
           COPY packages/database/package.json packages/database/package.json
           COPY packages/database/prisma packages/database/prisma
           COPY packages/permission/package.json packages/permission/package.json
+          COPY packages/usage-tracker/package.json packages/usage-tracker/package.json
           COPY apps/api-service/package.json apps/api-service/package.json
           COPY apps/cron-service/package.json apps/cron-service/package.json
           COPY apps/admin-web/package.json apps/admin-web/package.json
