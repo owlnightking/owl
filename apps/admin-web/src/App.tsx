@@ -22,7 +22,6 @@ import { SampleListPage } from "./pages/SampleListPage";
 import { ExchangeRatesPage } from "./pages/ExchangeRatesPage";
 import { PromotionsPage } from "./pages/PromotionsPage";
 import { EmployeesPage } from "./pages/EmployeesPage";
-import { ProfilePage } from "./pages/ProfilePage";
 
 function AppRoutes() {
   return (
@@ -118,7 +117,6 @@ function AppRoutes() {
             <Route path="/md-docs/:id/preview" element={<MdDocPreviewPage />} />
           </Route>
           <Route path="/sample-list" element={<SampleListPage />} />
-          <Route path="/profile" element={<ProfilePage />} />
           <Route
             path="/system/exchange-rates"
             element={

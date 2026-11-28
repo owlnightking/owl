@@ -6,7 +6,6 @@ export const USAGE_ROUTES: UsageRouteRule[] = [
   { pattern: "/mock-login", module: "登录", page: "登录页" },
   { pattern: "/home", module: "概览", page: "系统概览" },
   { pattern: "/sample-list", module: "样板页", page: "样板列表" },
-  { pattern: "/profile", module: "个人中心", page: "职级经验" },
   { pattern: "/users", module: "系统管理", page: "用户管理" },
   { pattern: "/permissions", module: "系统管理", page: "权限配置" },
   { pattern: "/field-config", module: "系统管理", page: "字段配置" },

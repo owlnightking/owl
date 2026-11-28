@@ -9,6 +9,7 @@ import {
   IconMessage,
 } from "@arco-design/web-react/icon";
 import { useNavigate } from "react-router-dom";
+import { ProfileCard } from "../components/ProfileCard";
 import { APP_ROUTES, hasAppAccess } from "@owl/permission";
 import { useAuthStore } from "../store/auth";
 
@@ -393,18 +394,27 @@ export function HomePage() {
         </div>
       </div>
 
-      {/* 右侧 1/3：动态 */}
-      <div className="flex min-w-0 flex-[1] min-h-0 flex-col overflow-hidden rounded-lg bg-white px-4 pb-3 pt-4">
-        <h2
-          className="mb-2 flex flex-shrink-0 items-center text-sm font-bold text-gray-500"
-          style={{ borderLeft: "3px solid #3370ff", paddingLeft: 10 }}
-        >
-          认可动态
-        </h2>
-        <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto">
-          {recognitions.map((item) => (
-            <RecognitionCard key={item.id} item={item} onLike={handleLike} />
-          ))}
+      {/* 右侧 1/3：上「个人中心」（与左侧企业通知同排），下「认可动态」 */}
+      <div className="flex min-w-0 flex-[1] min-h-0 flex-col gap-3">
+        <div className="flex-shrink-0 rounded-lg bg-white px-4 pb-3 pt-4">
+          <h2 className="mb-2 flex flex-shrink-0 items-center border-l-[3px] border-blue-500 pl-2.5 text-sm font-bold text-gray-500">
+            个人中心
+          </h2>
+          <ProfileCard />
+        </div>
+
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg bg-white px-4 pb-3 pt-4">
+          <h2
+            className="mb-2 flex flex-shrink-0 items-center text-sm font-bold text-gray-500"
+            style={{ borderLeft: "3px solid #3370ff", paddingLeft: 10 }}
+          >
+            认可动态
+          </h2>
+          <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto">
+            {recognitions.map((item) => (
+              <RecognitionCard key={item.id} item={item} onLike={handleLike} />
+            ))}
+          </div>
         </div>
       </div>
     </div>

@@ -9,7 +9,7 @@
 - 实施顺序（ADR 013，唯一排期事实源 `docs/implementation-plan.md`）：**P1 系统基座 → P2 人才中心 → P3 财务一期 → P4 业务链路跑通**；SaaS 后置。
 - 当前目标：**P1-1 权限码表统一 + 角色授权**（实施中）。P1 其余批次：组织同步修正、登录兜底、审批记录同步、编号/导出/字典/审计小件。
 - 已完成历史基线：Phase 0 工程护栏与 CI/CD；Phase 1 飞书 OAuth + JWT 双 token；S0 支撑域底座（Prisma 单例 / system-config / permission / notification / file / 二级菜单 / mock 登录）；S1 认可中心闭环（Badge/Recognition/Coin/Stamina/Product/Exchange）；B1 付费知识 md 文档库；M0-v1 产品线骨架（IPD 五期 + SPU/SKU + GTM/ISC/VOC + 汇率）；T1 晋升与职级经验（人才中心 P2-0，提前实施，ADR 015）。
-- P2 人才中心：**晋升与职级经验（P2-0）已完成**（人才中心菜单 / 人员晋升 / 员工档案 / 两端个人中心），其余批次未开始；P3 财务一期 / P4 业务链路：未开始，范围见 implementation-plan。
+- P2 人才中心：**晋升与职级经验（P2-0）已完成**（人才中心菜单 / 人员晋升 / 员工档案 / 工作台首页个人中心），其余批次未开始；P3 财务一期 / P4 业务链路：未开始，范围见 implementation-plan。
 - 部署：K3s 已部署；mobile-web（飞书 OAuth，k8s NodePort 9263）已上线但页面全 mock。
 - CI/CD：CD 为 main push 触发（paths 命中 package.json + 版本门禁），`v*` tag 仅作版本标记。
 
@@ -57,6 +57,7 @@
 
 | 模块          | app | dom | infra | pres | 状态    |
 | ------------- | --- | --- | ----- | ---- | ------- |
+| announcement  | 1   | 3   | 3     | 2    | ✅ 完整 |
 | audit-log     | 2   | 2   | 3     | 2    | ✅ 完整 |
 | auth          | 3   | 1   | 6     | 3    | ✅ 完整 |
 | exchange-rate | 1   | 1   | 1     | 2    | ✅ 完整 |
@@ -142,6 +143,7 @@
 | ExchangeOrder        |      |
 | PromotionApplication |      |
 | EmployeeExpGrant     |      |
+| Announcement         |      |
 | MdDoc                |      |
 | MdDocCollaborator    |      |
 | MdDocImage           |      |
@@ -196,6 +198,7 @@
 | 20261112000000_add_user_employee_no                  |      |
 | 20261120000000_add_usage_event                       |      |
 | 20261128000000_add_talent_promotion                  |      |
+| 20261201000000_add_announcement                      |      |
 
 <!-- AUTO-MIGRATIONS-END -->
 
@@ -205,10 +208,10 @@
 
 | 目录                | spec 数量 |
 | ------------------- | --------- |
-| apps/api-service    | 11        |
+| apps/api-service    | 13        |
 | apps/cron-service   | 2         |
 | packages/permission | 1         |
-| **合计**            | **14**    |
+| **合计**            | **16**    |
 
 <!-- AUTO-TESTS-END -->
 
@@ -218,6 +221,7 @@
 
 | 模块          | 方法   | 路径                                                          |
 | ------------- | ------ | ------------------------------------------------------------- |
+| announcement  | Delete | /api/announcements/:id                                        |
 | exchange-rate | Delete | /api/system/exchange-rates/:id                                |
 | field-config  | Delete | /api/field-config/:id                                         |
 | file          | Delete | /api/files/:id                                                |
@@ -243,6 +247,9 @@
 | system-config | Delete | /api/system-config/:id                                        |
 | user-group    | Delete | /api/user-groups/:id                                          |
 | voc           | Delete | /api/voc/tickets/:id                                          |
+| announcement  | Get    | /api/announcements                                            |
+| announcement  | Get    | /api/announcements/:id                                        |
+| announcement  | Get    | /api/announcements/published                                  |
 | audit-log     | Get    | /api/audit-logs                                               |
 | auth          | Get    | /api/auth/feishu/callback                                     |
 | auth          | Get    | /api/auth/feishu/login                                        |
@@ -317,6 +324,9 @@
 | user-group    | Get    | /api/user-groups/options                                      |
 | voc           | Get    | /api/voc/tickets                                              |
 | voc           | Get    | /api/voc/tickets/:id                                          |
+| announcement  | Post   | /api/announcements                                            |
+| announcement  | Post   | /api/announcements/:id/publish                                |
+| announcement  | Post   | /api/announcements/:id/unpublish                              |
 | auth          | Post   | /api/auth/logout                                              |
 | auth          | Post   | /api/auth/mock-login                                          |
 | auth          | Post   | /api/auth/refresh                                             |
@@ -353,6 +363,7 @@
 | usage-stats   | Post   | /api/usage-events                                             |
 | user-group    | Post   | /api/user-groups                                              |
 | voc           | Post   | /api/voc/tickets                                              |
+| announcement  | Put    | /api/announcements/:id                                        |
 | exchange-rate | Put    | /api/system/exchange-rates/:id                                |
 | field-config  | Put    | /api/field-config/:id                                         |
 | gtm           | Put    | /api/gtm/campaigns/:id                                        |
