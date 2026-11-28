@@ -6,7 +6,7 @@ const RUN_STATUS_LABELS = [
   { status: "success", name: "成功" },
   { status: "failed", name: "失败" },
   { status: "running", name: "运行中" },
-  { status: "PENDING", name: "等待中" },
+  { status: "pending", name: "等待中" },
 ];
 
 function buildRunsTrend(runs: SchedulerRun[]): { date: string; success: number; failed: number }[] {
@@ -53,7 +53,7 @@ export async function fetchDashboardStats(): Promise<DashboardStats> {
   const successRuns = runsByStatusValue.success ?? 0;
   const failedRuns = runsByStatusValue.failed ?? 0;
   const runningRuns = runsByStatusValue.running ?? 0;
-  const pendingRuns = runsByStatusValue.PENDING ?? 0;
+  const pendingRuns = runsByStatusValue.pending ?? 0;
 
   const runsByStatus = RUN_STATUS_LABELS.map(({ status, name }) => ({
     status,

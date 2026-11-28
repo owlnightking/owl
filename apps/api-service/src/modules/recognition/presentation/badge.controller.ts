@@ -134,8 +134,8 @@ export class BadgeController {
     return page(items.map(this.toResponse), query.page, query.pageSize, total);
   }
 
+  // 发起认可表单也需要徽章选项，不挂管理端读权限，仅要求登录
   @Get("options")
-  @RequirePermission("recognition:badge:read")
   @ApiOperation({ summary: "徽章下拉选项（不分页）" })
   @ApiOkResponse({ description: "徽章下拉选项", type: [BadgeVo] })
   async options() {

@@ -73,8 +73,8 @@ export class NotificationController {
     private readonly service: NotificationService
   ) {}
 
+  // 个人消息按 CurrentUser 过滤，任何登录用户可读自己的
   @Get()
-  @RequirePermission("notification:record:read")
   @ApiOperation({ summary: "消息分页列表" })
   @ApiOkResponse({ description: "当前用户消息分页列表", type: NotificationPageVo })
   async list(@Query() query: NotificationQueryDto, @CurrentUser() user: AuthPrincipal) {
@@ -89,7 +89,6 @@ export class NotificationController {
   }
 
   @Get("unread-count")
-  @RequirePermission("notification:record:read")
   @ApiOperation({ summary: "未读消息数" })
   @ApiOkResponse({ description: "当前用户未读消息数", type: UnreadCountVo })
   async unreadCount(@CurrentUser() user: AuthPrincipal) {
@@ -107,7 +106,6 @@ export class NotificationController {
   }
 
   @Put(":id/read")
-  @RequirePermission("notification:record:update")
   @ApiOperation({ summary: "标记消息已读" })
   @ApiParam({ name: "id", description: "主键 id", example: 1 })
   @ApiOkResponse({ description: "标记成功" })
@@ -117,7 +115,6 @@ export class NotificationController {
   }
 
   @Put("read-all")
-  @RequirePermission("notification:record:update")
   @ApiOperation({ summary: "全部标记已读" })
   @ApiOkResponse({ description: "标记成功" })
   async markAllRead(@CurrentUser() user: AuthPrincipal) {

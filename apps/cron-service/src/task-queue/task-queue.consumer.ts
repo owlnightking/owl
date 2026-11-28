@@ -5,6 +5,10 @@ import type { TaskMessage } from "./task-queue.publisher";
 import { PrismaClient } from "@owl/database";
 
 const TASK_EXCHANGE = "task-exchange";
+/** 排队超过该时长的消息视为过期：跳过执行，避免消费者恢复后突发重放积压任务 */
+const STALE_MESSAGE_TTL_MS = 10 * 60 * 1000;
+/** 过期时长（分钟），由 TTL 推导，供用户可读的失败原因文案使用 */
+const STALE_MESSAGE_TTL_MINUTES = STALE_MESSAGE_TTL_MS / (60 * 1000);
 
 @Injectable()
 export class TaskQueueConsumer {
@@ -23,8 +27,16 @@ export class TaskQueueConsumer {
       ]);
       this.channel = await this.channelModel.createChannel();
       await this.channel.assertExchange(TASK_EXCHANGE, "topic", { durable: true });
-      await this.consumeQueue("task-queue:base-data");
-      this.logger.log("Consumer started");
+      // 按任务配置里出现过的 area 动态绑定队列（如 base-data、exchange-rate），避免新区域任务无人消费
+      const areas = await this.prisma.schedulerConfig.findMany({
+        where: { deletedAt: null },
+        select: { area: true },
+        distinct: ["area"],
+      });
+      for (const { area } of areas) {
+        await this.consumeQueue(`task-queue:${area}`);
+      }
+      this.logger.log(`Consumer started (queues: ${areas.map((a) => `task-queue:${a.area}`).join(", ")})`);
     } catch (error) {
       this.logger.error("Consumer connection failed", error);
     }
@@ -50,6 +62,19 @@ export class TaskQueueConsumer {
     const key = `${area}:${task}`;
 
     this.logger.log(`Received task ${key} (runId: ${runId})`);
+
+    if (Date.now() - message.timestamp > STALE_MESSAGE_TTL_MS) {
+      this.logger.warn(
+        `Skip stale task ${key} (runId: ${runId}, queued at ${new Date(message.timestamp).toISOString()})`
+      );
+      await this.updateRunStatus(
+        runId,
+        "failed",
+        `消息过期：排队超过 ${STALE_MESSAGE_TTL_MINUTES} 分钟未被消费，已跳过执行`
+      );
+      this.channel.ack(msg);
+      return;
+    }
 
     const handler = getTask(area, task);
     if (!handler) {

@@ -21,12 +21,12 @@ export const AUTH = {
 export const SCHEDULER_MIN_INTERVAL_SECONDS = 60;
 
 export const JOB_STATUS = {
-  PENDING: "PENDING",
-  RUNNING: "RUNNING",
-  SUCCESS: "SUCCESS",
-  FAILED: "FAILED",
-  RETRYING: "RETRYING",
-  DEAD: "DEAD",
+  PENDING: "pending",
+  RUNNING: "running",
+  SUCCESS: "success",
+  FAILED: "failed",
+  RETRYING: "retrying",
+  DEAD: "dead",
 } as const;
 
 export type JobStatus = (typeof JOB_STATUS)[keyof typeof JOB_STATUS];

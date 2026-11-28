@@ -33,7 +33,7 @@ export class TaskQueueService {
         taskName,
         env: this.currentEnv,
         scheduledAt: new Date(),
-        status: "PENDING",
+        status: "pending",
       },
     });
 

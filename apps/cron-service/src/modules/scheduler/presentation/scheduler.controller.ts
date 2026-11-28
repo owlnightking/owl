@@ -128,7 +128,7 @@ class RunQueryDto {
   @Min(1)
   pageSize?: number;
 
-  @ApiPropertyOptional({ description: "执行状态", example: "PENDING" })
+  @ApiPropertyOptional({ description: "执行状态", example: "pending" })
   @IsOptional()
   @IsString()
   status?: string;

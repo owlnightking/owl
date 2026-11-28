@@ -6,7 +6,8 @@ metadata:
   labels:
     app: cron-service
 spec:
-  replicas: 3
+  # 调度器是进程内 @Cron 且无分布式锁，多副本会导致一次触发 dispatch 多次（重复执行日志）
+  replicas: 1
   selector:
     matchLabels:
       app: cron-service

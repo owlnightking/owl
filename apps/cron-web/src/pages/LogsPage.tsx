@@ -17,7 +17,7 @@ const STATUS_OPTIONS = [
   { label: "成功", value: "success" },
   { label: "失败", value: "failed" },
   { label: "运行中", value: "running" },
-  { label: "等待中", value: "PENDING" },
+  { label: "等待中", value: "pending" },
 ];
 
 const STATUS_COLOR: Record<string, string> = {

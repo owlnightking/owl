@@ -61,7 +61,7 @@ export class SchedulerRunVo {
   @ApiProperty({ description: "执行完成时间", nullable: true, example: "2026-09-20T10:00:05.000Z" })
   finishedAt!: Date | null;
 
-  @ApiProperty({ description: "执行状态（PENDING / RUNNING / SUCCESS / FAILED）", example: "PENDING" })
+  @ApiProperty({ description: "执行状态（pending / running / success / failed）", example: "pending" })
   status!: string;
 
   @ApiProperty({ description: "重试次数", example: 0 })

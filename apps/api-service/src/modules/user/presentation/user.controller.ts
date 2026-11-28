@@ -5,7 +5,7 @@ import { IsIn, IsInt, IsOptional, IsString, Max, Min } from "class-validator";
 import { ok, page } from "../../../common/response/api-response";
 import { JwtAuthGuard, PermissionGuard, RequirePermission } from "../../auth/index";
 import { USER_SERVICE, type UserServicePort } from "../application/user.service";
-import { UserGroupBriefVo, UserPageVo } from "./user.vo";
+import { UserGroupBriefVo, UserOptionVo, UserPageVo } from "./user.vo";
 
 class ListUsersQueryDto {
   @ApiPropertyOptional({ description: "姓名 / 别称 / 工号 / 邮箱关键字", example: "张三" })
@@ -48,6 +48,24 @@ export class UserController {
   async list(@Query() query: ListUsersQueryDto) {
     const { items, total } = await this.userService.list(query);
     return page(items, query.page, query.pageSize, total);
+  }
+
+  // 发起认可等业务表单选人：仅登录即可，不暴露管理端完整用户字段
+  @Get("options")
+  @ApiOperation({ summary: "用户下拉选项（id/姓名/头像，仅在职）" })
+  @ApiOkResponse({ description: "用户下拉选项", type: [UserOptionVo] })
+  async options(@Query("keyword") keyword?: string) {
+    const { items } = await this.userService.list({ page: 1, pageSize: 200, keyword });
+    return ok(
+      items
+        .filter((item) => item.status === "active")
+        .map((item) => ({
+          id: item.id,
+          name: item.name,
+          nickname: item.nickname,
+          avatarUrl: item.avatarUrl,
+        }))
+    );
   }
 
   @Get("groups")

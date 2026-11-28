@@ -1,19 +1,19 @@
-import { useState, useEffect } from "react";
-import { Notification } from "@arco-design/web-react";
+import { useState, useEffect, useCallback } from "react";
+import { Form, Input, Modal, Notification, Select } from "@arco-design/web-react";
 import {
   IconSettings,
   IconDesktop,
   IconClockCircle,
   IconApps,
   IconHeart,
-  IconMessage,
   IconNotification,
+  IconPlus,
 } from "@arco-design/web-react/icon";
 import { useNavigate } from "react-router-dom";
 import { ProfileCard } from "../components/ProfileCard";
 import { APP_ROUTES, hasAppAccess } from "@owl/permission";
 import { useAuthStore } from "../store/auth";
-import { get } from "../api/client";
+import { get, post } from "../api/client";
 
 function SkeletonBlock({ className }: { className?: string }) {
   return <div className={`animate-pulse rounded bg-gray-200 ${className ?? ""}`} />;
@@ -101,118 +101,41 @@ interface AnnouncementPage {
 }
 
 interface RecognitionItem {
-  id: string;
-  badge: string;
-  title: string;
-  content: string;
-  likes: number;
-  comments: number;
-  isLiked: boolean;
+  id: number;
+  senderId: number;
+  senderName?: string;
+  senderAvatar?: string | null;
+  receiverId: number;
+  receiverName?: string;
+  receiverAvatar?: string | null;
+  badgeId: number | null;
+  badgeName?: string;
+  badgeIcon?: string | null;
+  message: string;
+  likeCount: number;
+  likedByMe?: boolean;
   createdAt: string;
 }
 
-const MOCK_RECOGNITIONS: RecognitionItem[] = [
-  {
-    id: "1",
-    badge: "https://via.placeholder.com/80",
-    title: "优秀团队协作",
-    content: "在本次项目中展现了卓越的团队协作能力，帮助新成员快速融入，主动承担困难任务。",
-    likes: 12,
-    comments: 3,
-    isLiked: false,
-    createdAt: "2024-01-15",
-  },
-  {
-    id: "2",
-    badge: "https://via.placeholder.com/80",
-    title: "创新解决方案",
-    content: "提出了创新的技术方案，解决了长期存在的性能问题，系统响应速度提升50%。",
-    likes: 28,
-    comments: 7,
-    isLiked: true,
-    createdAt: "2024-01-14",
-  },
-  {
-    id: "3",
-    badge: "https://via.placeholder.com/80",
-    title: "客户满意度提升",
-    content: "通过细致的沟通和高效的问题解决，客户满意度从85%提升到95%。",
-    likes: 45,
-    comments: 12,
-    isLiked: false,
-    createdAt: "2024-01-13",
-  },
-  {
-    id: "4",
-    badge: "https://via.placeholder.com/80",
-    title: "代码质量标兵",
-    content: "坚持编写高质量代码，Code Review 中多次发现潜在问题，代码覆盖率保持在90%以上。",
-    likes: 19,
-    comments: 5,
-    isLiked: false,
-    createdAt: "2024-01-12",
-  },
-  {
-    id: "5",
-    badge: "https://via.placeholder.com/80",
-    title: "知识分享达人",
-    content: "主动组织技术分享会，编写详细的技术文档，帮助团队成员共同成长。",
-    likes: 33,
-    comments: 8,
-    isLiked: true,
-    createdAt: "2024-01-11",
-  },
-  {
-    id: "6",
-    badge: "https://via.placeholder.com/80",
-    title: "高效项目交付",
-    content: "项目提前两周交付，质量超出预期，获得客户高度认可。",
-    likes: 42,
-    comments: 10,
-    isLiked: false,
-    createdAt: "2024-01-10",
-  },
-  {
-    id: "7",
-    badge: "https://via.placeholder.com/80",
-    title: "流程优化专家",
-    content: "优化了部门工作流程，效率提升30%，节省大量人力成本。",
-    likes: 56,
-    comments: 15,
-    isLiked: true,
-    createdAt: "2024-01-09",
-  },
-  {
-    id: "8",
-    badge: "https://via.placeholder.com/80",
-    title: "新人成长之星",
-    content: "入职三个月快速成长，独立完成核心模块开发，表现优秀。",
-    likes: 23,
-    comments: 6,
-    isLiked: false,
-    createdAt: "2024-01-08",
-  },
-  {
-    id: "9",
-    badge: "https://via.placeholder.com/80",
-    title: "技术难题攻克",
-    content: "攻克了困扰团队数月的技术难题，展现了扎实的技术功底。",
-    likes: 67,
-    comments: 20,
-    isLiked: false,
-    createdAt: "2024-01-07",
-  },
-  {
-    id: "10",
-    badge: "https://via.placeholder.com/80",
-    title: "跨部门协作典范",
-    content: "主动协调多个部门资源，推动项目顺利落地，体现卓越的协作精神。",
-    likes: 38,
-    comments: 9,
-    isLiked: true,
-    createdAt: "2024-01-06",
-  },
-];
+interface RecognitionFeedPage {
+  list: RecognitionItem[];
+  pageNum: number;
+  pageSize: number;
+  total: number;
+}
+
+interface UserOption {
+  id: number;
+  name: string;
+  nickname?: string | null;
+  avatarUrl?: string | null;
+}
+
+interface BadgeOption {
+  id: number;
+  name: string;
+  icon?: string | null;
+}
 
 function NoticeCard({ item, onClick }: { item: NoticeItem; onClick?: (item: NoticeItem) => void }) {
   return (
@@ -233,38 +156,42 @@ function NoticeCard({ item, onClick }: { item: NoticeItem; onClick?: (item: Noti
   );
 }
 
-function RecognitionCard({ item, onLike }: { item: RecognitionItem; onLike: (id: string) => void }) {
+function RecognitionCard({ item, onLike }: { item: RecognitionItem; onLike: (id: number) => void }) {
   const [imgError, setImgError] = useState(false);
   const fallbackSrc =
     "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Crect fill='%23e5e7eb' width='80' height='80'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%239ca3af' font-size='14'%3E徽章%3C/text%3E%3C/svg%3E";
+  const badgeSrc = item.badgeIcon || fallbackSrc;
+  const date = item.createdAt?.slice(0, 10);
 
   return (
     <div className="rounded-xl bg-gray-50 p-4">
       <div className="flex gap-3">
         <img
-          src={imgError ? fallbackSrc : item.badge}
+          src={imgError ? fallbackSrc : badgeSrc}
           alt="徽章"
           className="h-14 w-14 flex-shrink-0 rounded-lg object-cover"
           onError={() => setImgError(true)}
         />
         <div className="min-w-0 flex-1">
-          <h3 className="font-semibold text-gray-800">{item.title}</h3>
-          <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-gray-600">{item.content}</p>
+          <p className="text-sm text-gray-600">
+            <span className="font-medium text-gray-800">{item.senderName || "同事"}</span>
+            <span className="mx-1 text-gray-400">认可了</span>
+            <span className="font-medium text-gray-800">{item.receiverName || "同事"}</span>
+          </p>
+          {item.badgeName && <p className="mt-1 text-xs text-blue-500">徽章：{item.badgeName}</p>}
+          <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-gray-600">{item.message}</p>
         </div>
       </div>
       <div className="mt-3 flex items-center gap-4 border-t border-gray-200 pt-3">
         <button
-          className={`flex items-center gap-1 text-sm ${item.isLiked ? "text-red-500" : "text-gray-500 hover:text-red-400"}`}
+          type="button"
+          className={`flex items-center gap-1 text-sm ${item.likedByMe ? "text-red-500" : "text-gray-500 hover:text-red-400"}`}
           onClick={() => onLike(item.id)}
         >
           <IconHeart />
-          <span>{item.likes}</span>
+          <span>{item.likeCount}</span>
         </button>
-        <button className="flex items-center gap-1 text-sm text-gray-500">
-          <IconMessage />
-          <span>{item.comments}</span>
-        </button>
-        <span className="ml-auto text-xs text-gray-400">{item.createdAt}</span>
+        <span className="ml-auto text-xs text-gray-400">{date}</span>
       </div>
     </div>
   );
@@ -273,11 +200,31 @@ function RecognitionCard({ item, onLike }: { item: RecognitionItem; onLike: (id:
 export function HomePage() {
   const navigate = useNavigate();
   const permissions = useAuthStore((s) => s.user?.permissions);
-  const [recognitions, setRecognitions] = useState(MOCK_RECOGNITIONS);
+  const [recognitions, setRecognitions] = useState<RecognitionItem[]>([]);
+  const [feedLoading, setFeedLoading] = useState(true);
   const [notices, setNotices] = useState<NoticeItem[]>([]);
   const [selectedNotice, setSelectedNotice] = useState<NoticeItem | null>(null);
   const [noticeLoading, setNoticeLoading] = useState(true);
   const [loading, setLoading] = useState(true);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createSubmitting, setCreateSubmitting] = useState(false);
+  const [receiverId, setReceiverId] = useState<number | undefined>();
+  const [badgeId, setBadgeId] = useState<number | undefined>();
+  const [message, setMessage] = useState("");
+  const [userOptions, setUserOptions] = useState<UserOption[]>([]);
+  const [badgeOptions, setBadgeOptions] = useState<BadgeOption[]>([]);
+
+  const loadFeed = useCallback(async () => {
+    setFeedLoading(true);
+    try {
+      const res = await get<RecognitionFeedPage>("/recognition/feed", { page: 1, pageSize: 20 });
+      setRecognitions(res.list);
+    } catch {
+      Notification.error({ title: "提示", content: "认可动态加载失败" });
+    } finally {
+      setFeedLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     const timer = setTimeout(() => setLoading(false), 800);
@@ -304,24 +251,77 @@ export function HomePage() {
     };
   }, []);
 
+  useEffect(() => {
+    void loadFeed();
+  }, [loadFeed]);
+
   if (loading) {
     return <HomePageSkeleton />;
   }
 
-  const handleLike = (id: string) => {
-    setRecognitions((prev) =>
-      prev.map((item) => {
-        if (item.id === id) {
-          if (item.isLiked) {
-            Notification.info({ title: "提示", content: "已取消点赞" });
-            return { ...item, likes: item.likes - 1, isLiked: false };
-          }
-          Notification.success({ title: "操作成功", content: "点赞成功" });
-          return { ...item, likes: item.likes + 1, isLiked: true };
-        }
-        return item;
-      })
-    );
+  const openCreate = async () => {
+    setCreateOpen(true);
+    if (userOptions.length === 0 || badgeOptions.length === 0) {
+      try {
+        const [users, badges] = await Promise.all([
+          get<UserOption[]>("/users/options"),
+          get<BadgeOption[]>("/recognition/badges/options"),
+        ]);
+        setUserOptions(users);
+        setBadgeOptions(badges);
+      } catch {
+        Notification.error({ title: "提示", content: "发起认可表单加载失败" });
+      }
+    }
+  };
+
+  const handleLike = async (id: number) => {
+    try {
+      await post(`/recognition/${id}/like`);
+      setRecognitions((prev) =>
+        prev.map((item) => {
+          if (item.id !== id) return item;
+          const liked = Boolean(item.likedByMe);
+          return {
+            ...item,
+            likedByMe: !liked,
+            likeCount: liked ? item.likeCount - 1 : item.likeCount + 1,
+          };
+        })
+      );
+    } catch {
+      Notification.error({ title: "提示", content: "点赞失败" });
+    }
+  };
+
+  const handleCreate = async () => {
+    if (!receiverId) {
+      Notification.warning({ title: "提示", content: "请选择认可对象" });
+      return;
+    }
+    if (!message.trim()) {
+      Notification.warning({ title: "提示", content: "请填写认可留言" });
+      return;
+    }
+    setCreateSubmitting(true);
+    try {
+      await post("/recognition", {
+        receiverId,
+        badgeId: badgeId ?? undefined,
+        message: message.trim(),
+      });
+      Notification.success({ title: "操作成功", content: "认可已发送，审批通过后将出现在动态中" });
+      setCreateOpen(false);
+      setReceiverId(undefined);
+      setBadgeId(undefined);
+      setMessage("");
+      await loadFeed();
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : "发送失败";
+      Notification.error({ title: "提示", content: msg });
+    } finally {
+      setCreateSubmitting(false);
+    }
   };
 
   return (
@@ -402,19 +402,103 @@ export function HomePage() {
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg bg-white px-4 pb-3 pt-4">
-          <h2
-            className="mb-2 flex flex-shrink-0 items-center text-sm font-bold text-gray-500"
-            style={{ borderLeft: "3px solid #3370ff", paddingLeft: 10 }}
-          >
-            认可动态
-          </h2>
+          <div className="mb-2 flex flex-shrink-0 items-center justify-between">
+            <h2
+              className="flex items-center text-sm font-bold text-gray-500"
+              style={{ borderLeft: "3px solid #3370ff", paddingLeft: 10 }}
+            >
+              认可动态
+            </h2>
+            <button
+              type="button"
+              className="flex items-center gap-1 rounded-md bg-blue-500 px-2.5 py-1 text-xs font-medium text-white hover:bg-blue-600"
+              onClick={() => void openCreate()}
+            >
+              <IconPlus />
+              发起认可
+            </button>
+          </div>
           <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto">
-            {recognitions.map((item) => (
-              <RecognitionCard key={item.id} item={item} onLike={handleLike} />
-            ))}
+            {feedLoading ? (
+              <div className="space-y-2.5">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="rounded-xl bg-gray-50 p-4">
+                    <div className="flex gap-3">
+                      <SkeletonBlock className="h-14 w-14 rounded-lg" />
+                      <div className="flex-1 space-y-2">
+                        <SkeletonBlock className="h-4 w-32" />
+                        <SkeletonBlock className="h-3 w-full" />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : recognitions.length > 0 ? (
+              recognitions.map((item) => <RecognitionCard key={item.id} item={item} onLike={handleLike} />)
+            ) : (
+              <div className="py-8 text-center text-sm text-gray-400">暂无认可动态</div>
+            )}
           </div>
         </div>
       </div>
+
+      <Modal
+        title="发起认可"
+        visible={createOpen}
+        onCancel={() => setCreateOpen(false)}
+        onOk={() => void handleCreate()}
+        confirmLoading={createSubmitting}
+        okText="发送认可"
+        cancelText="取消"
+        autoFocus={false}
+        focusLock
+      >
+        <Form layout="vertical" className="pt-2">
+          <Form.Item label="认可对象" required>
+            <Select
+              placeholder="搜索并选择同事"
+              showSearch
+              filterOption={(input, option) => {
+                const label = String((option as { props?: { children?: unknown } })?.props?.children ?? "");
+                return label.toLowerCase().includes(input.toLowerCase());
+              }}
+              value={receiverId}
+              onChange={(value) => setReceiverId(value === undefined || value === null ? undefined : Number(value))}
+              allowClear
+            >
+              {userOptions.map((user) => (
+                <Select.Option key={user.id} value={user.id}>
+                  {user.nickname && user.nickname !== user.name ? `${user.name}（${user.nickname}）` : user.name}
+                </Select.Option>
+              ))}
+            </Select>
+          </Form.Item>
+          <Form.Item label="徽章（可选）">
+            <Select
+              placeholder="选择徽章"
+              value={badgeId}
+              onChange={(value) => setBadgeId(value === undefined || value === null ? undefined : Number(value))}
+              allowClear
+            >
+              {badgeOptions.map((badge) => (
+                <Select.Option key={badge.id} value={badge.id}>
+                  {badge.name}
+                </Select.Option>
+              ))}
+            </Select>
+          </Form.Item>
+          <Form.Item label="认可留言" required>
+            <Input.TextArea
+              placeholder="写下你对 ta 的认可..."
+              value={message}
+              onChange={(value) => setMessage(value)}
+              maxLength={500}
+              autoSize={{ minRows: 4, maxRows: 6 }}
+              showWordLimit
+            />
+          </Form.Item>
+        </Form>
+      </Modal>
 
       {selectedNotice && (
         <div

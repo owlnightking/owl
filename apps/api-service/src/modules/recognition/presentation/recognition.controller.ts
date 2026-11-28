@@ -99,8 +99,8 @@ export class RecognitionController {
     return ok({ count: await this.service.countPending() });
   }
 
+  // 移动端消息/待审批需要拉列表；审批动作仍单独挂 recognition:recognition:approve
   @Get()
-  @RequirePermission("recognition:recognition:read")
   @ApiOperation({ summary: "认可分页列表" })
   @ApiOkResponse({ description: "认可分页列表", type: RecognitionPageVo })
   async list(@Query() query: RecognitionQueryDto, @CurrentUser() user?: AuthPrincipal) {

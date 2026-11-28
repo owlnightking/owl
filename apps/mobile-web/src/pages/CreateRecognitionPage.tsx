@@ -29,10 +29,10 @@ export function CreateRecognitionPage() {
       try {
         const [bRes, uRes] = await Promise.all([
           get<Badge[]>("/recognition/badges/options"),
-          get<{ list: User[] }>("/users", { pageSize: "100" }),
+          get<User[]>("/users/options"),
         ]);
         setBadges(bRes);
-        setUsers(uRes.list);
+        setUsers(uRes);
       } catch {
         Toast.info("加载失败");
       }

@@ -23,14 +23,14 @@ const TAG_STATUS_COLOR: Record<string, string> = {
   success: "green",
   failed: "red",
   running: "blue",
-  PENDING: "gray",
+  pending: "gray",
 };
 
 const STATUS_COLOR: Record<string, string> = {
   success: colors.green[500],
   failed: colors.red[500],
   running: colors.blue[500],
-  PENDING: colors.gray[500],
+  pending: colors.gray[500],
 };
 
 function StatCard({ title, value, color }: { title: string; value: number; color?: string }) {
@@ -108,7 +108,7 @@ export function DashboardPage() {
           <StatCard title="启用中" value={stats.enabledConfigs} color={STATUS_COLOR.success} />
         </Col>
         <Col span={6}>
-          <StatCard title="已禁用" value={stats.disabledConfigs} color={STATUS_COLOR.PENDING} />
+          <StatCard title="已禁用" value={stats.disabledConfigs} color={STATUS_COLOR.pending} />
         </Col>
         <Col span={6}>
           <StatCard title="总执行次数" value={stats.totalRuns} color={STATUS_COLOR.running} />
@@ -133,7 +133,7 @@ export function DashboardPage() {
                   }
                 >
                   {stats.runsByStatus.map((entry) => (
-                    <Cell key={entry.status} fill={STATUS_COLOR[entry.status] ?? STATUS_COLOR.PENDING} />
+                    <Cell key={entry.status} fill={STATUS_COLOR[entry.status] ?? STATUS_COLOR.pending} />
                   ))}
                 </Pie>
                 <Tooltip />
@@ -177,7 +177,7 @@ export function DashboardPage() {
         </Col>
         <Col span={6}>
           <Card bordered>
-            <Statistic title="等待中" value={stats.pendingRuns} styleValue={{ color: STATUS_COLOR.PENDING }} />
+            <Statistic title="等待中" value={stats.pendingRuns} styleValue={{ color: STATUS_COLOR.pending }} />
           </Card>
         </Col>
       </Row>

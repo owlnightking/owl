@@ -68,3 +68,17 @@ export class UserPageVo extends PageMetaVo {
   @ApiProperty({ description: "用户列表", type: [UserVo] })
   list!: UserVo[];
 }
+
+export class UserOptionVo {
+  @ApiProperty({ description: "用户 id", example: 1 })
+  id!: number;
+
+  @ApiProperty({ description: "姓名", example: "张三" })
+  name!: string;
+
+  @ApiProperty({ description: "别称", nullable: true, example: "老张" })
+  nickname!: string | null;
+
+  @ApiProperty({ description: "头像地址", nullable: true })
+  avatarUrl!: string | null;
+}
