@@ -123,6 +123,12 @@ apps/cron-service/src/modules/<feature>/   同上
 - `pnpm test` 已纳入 `pnpm verify:quick`（pre-push 与 CI 执行）；改完代码只跑子检查不算通过。
 - 冒烟：`pnpm smoke` 构建后跑心跳；数据库相关冒烟依赖 docker-compose 起的 Postgres。
 
+### 自测浏览器硬性规则（AI 约束）
+
+1. **自测一律用 ego lite**（`ego-browser` 技能 / CLI，路径 `~/.local/bin/ego-browser`），禁止使用 MiMo Desktop 内置浏览器或 Playwright 等其它浏览器通道。
+2. **每次自测只允许开一个 task space**：同一目标的追问/返工复用 `useOrCreateTaskSpace`，不要并行开多个 space。
+3. **自测结束必须关闭 space**：任务确认完成后执行 `completeTaskSpace(nameOrId, { keep: false })`，放在独立的最后一个 heredoc，且等前一轮输出确认完成后再关；默认不留 space。仅用户明确要求保留页面时才 `keep: true`。
+
 ## 七、变更流程规范
 
 1. 修改前读本文件与目标文件上下文，遵守现有模式。
