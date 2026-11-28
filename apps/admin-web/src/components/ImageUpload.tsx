@@ -8,7 +8,6 @@ import "react-image-crop/dist/ReactCrop.css";
 import { upload } from "../api/client";
 import { getQiankunPopupContainer } from "../utils/qiankun";
 
-const DEFAULT_ASPECT = 1;
 const DEFAULT_ACCEPT = "image/*";
 const DEFAULT_UPLOAD_PATH = "/files/upload";
 const SINGLE_FILE_LIMIT = 1;
@@ -25,6 +24,7 @@ const CROP_MODAL_Z_INDEX = 1002;
 export interface ImageUploadProps {
   value?: string;
   onChange?: (url: string | undefined) => void;
+  /** 锁定宽高比（如 1=方图、4/3）；不传则自由裁剪，上下左右可独立拖动 */
   aspect?: number;
   accept?: string;
   disabled?: boolean;
@@ -36,6 +36,11 @@ function centerAspectCrop(width: number, height: number, aspect: number): Crop {
   return centerCrop(makeAspectCrop({ unit: "%", width: INITIAL_CROP_PERCENT }, aspect, width, height), width, height);
 }
 
+function centerFreeCrop(): Crop {
+  const inset = (100 - INITIAL_CROP_PERCENT) / 2;
+  return { unit: "%", x: inset, y: inset, width: INITIAL_CROP_PERCENT, height: INITIAL_CROP_PERCENT };
+}
+
 function toFileList(url: string | undefined): UploadItem[] {
   return url ? [{ uid: "current", name: "image", status: "done", url }] : [];
 }
@@ -43,7 +48,7 @@ function toFileList(url: string | undefined): UploadItem[] {
 export function ImageUpload({
   value,
   onChange,
-  aspect = DEFAULT_ASPECT,
+  aspect,
   accept = DEFAULT_ACCEPT,
   disabled,
   tip,
@@ -94,7 +99,7 @@ export function ImageUpload({
 
   const handleImageLoad = (event: SyntheticEvent<HTMLImageElement>) => {
     const { width, height } = event.currentTarget;
-    setCrop(centerAspectCrop(width, height, aspect));
+    setCrop(aspect ? centerAspectCrop(width, height, aspect) : centerFreeCrop());
   };
 
   const handleConfirmCrop = async () => {

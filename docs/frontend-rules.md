@@ -92,15 +92,16 @@ import { IconHome, IconNotice } from "@arco-design/mobile-react/esm/icon";
 
 ### 图片上传（强制公共组件）
 
-Web 端图片上传统一使用 `apps/admin-web/src/components/ImageUpload.tsx`：内置「上传前裁剪」（基于 `Upload.beforeUpload` + `react-image-crop`，裁剪框可拖拽、四角缩放，图片可放大缩小/旋转），自动上传到 MinIO、回传图片地址，支持预览与删除。
+Web 端图片上传统一使用 `apps/admin-web/src/components/ImageUpload.tsx`：内置「上传前裁剪」（基于 `Upload.beforeUpload` + `react-image-crop`，默认自由裁剪——上下左右四边可独立拖动；裁剪框可拖拽、四角缩放，图片可放大缩小/旋转），自动上传到 MinIO、回传图片地址，支持预览与删除。
 
 ```tsx
 import { ImageUpload } from "../components/ImageUpload";
 
-// 方图（徽章 / 头像）
-<ImageUpload value={iconUrl} onChange={setIconUrl} />
+// 自由裁剪（默认，上下左右均可独立调整）
+<ImageUpload value={imageUrl} onChange={setImageUrl} />
 
-// 自定义比例（商品图 4:3）
+// 锁定比例（如方图徽章 / 商品图 4:3）
+<ImageUpload value={iconUrl} onChange={setIconUrl} aspect={1} />
 <ImageUpload value={coverUrl} onChange={setCoverUrl} aspect={4 / 3} />
 ```
 
