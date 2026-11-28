@@ -19,4 +19,5 @@ if [ -n "$STAGED" ]; then
   bash scripts/check-staged-feature-rules.sh
   bash scripts/check-frontend-rules.sh
   bash scripts/check-backend-rules.sh
+  bash scripts/check-stats-instrumentation.sh
 fi

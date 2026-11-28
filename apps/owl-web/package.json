@@ -13,6 +13,7 @@
   "dependencies": {
     "@arco-design/web-react": "^2.66.0",
     "@owl/shared": "workspace:*",
+    "@owl/usage-tracker": "workspace:*",
     "axios": "^1.7.7",
     "qiankun": "^2.10.16",
     "react": "^19.0.0",

@@ -61,6 +61,10 @@ export class AuditLogInterceptor implements NestInterceptor {
     if (path.startsWith("/api/auth/")) {
       return next.handle();
     }
+    // 使用统计埋点是高频只读行为，不进操作审计，避免刷爆审计日志
+    if (path.startsWith("/api/usage-events")) {
+      return next.handle();
+    }
     const start = Date.now();
     return next.handle().pipe(
       tap({

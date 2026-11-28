@@ -15,11 +15,13 @@ pnpm business:check   # 业务快照新鲜度（implementation-plan/decisions �
 pnpm feature:check    # 业务特征规则（success 不在 vo 判断、filter 不返回 entity、id 生成放 domain）
 pnpm frontend:check   # 前端 UI 规则（详见第十二节）
 pnpm backend:check    # 后端规范（详见第十三节）
+pnpm stats:check      # 使用统计埋点接入（三端 UsageTracker 挂载 + 路由登记表）
 pnpm test             # 单元测试
 pnpm state:update     # 重新生成 PROJECT_STATE.md 自动段（改代码后必须跑）
 pnpm business:update  # 更新 business-snapshot.md 最近更新记录（改业务需求/计划后必须跑，可带摘要）
 pnpm verify:quick     # = typecheck → lint → format:check → arch:check → doc:check → doc:links
-                      #   → business:check → scan-ai-residue → feature:check → frontend:check → backend:check → test
+                      #   → business:check → scan-ai-residue → feature:check → frontend:check → backend:check
+                      #   → stats:check → test
 pnpm verify:full      # = verify:quick + smoke
 ```
 
@@ -79,23 +81,24 @@ apps/cron-service/src/modules/<feature>/   同上
 
 ## 四、根目录脚本（scripts/*）
 
-| 脚本                        | 作用                                                                                        |
-| --------------------------- | ------------------------------------------------------------------------------------------- |
-| check-typecheck.sh          | 逐包 tsc --noEmit，聚合退出码                                                               |
-| check-lint.sh               | 逐包 eslint（须经 `pnpm lint` 调用，脚本依赖 pnpm 注入 PATH）                               |
-| check-architecture.sh       | 架构护栏 14 项（依赖方向 / 跨模块导入 / 文件行数；ERROR 与 WARN 均阻断）                    |
-| scan-ai-residue.sh          | AI 残渣扫描 10 类（`--staged` 用于 pre-commit 增量扫描；ERROR / WARN 均阻断）               |
-| check-feature-rules.sh      | 业务特征规则检查（success 不在 vo 判断、filter 不返回 entity、id 生成放 domain 等）         |
-| check-frontend-rules.sh     | 前端 UI 规则检查（详见第十二节，`pnpm frontend:check`）                                     |
-| check-backend-rules.sh      | 后端规范检查（自增 id / 软删除 / 按 id 路由 / Swagger，详见第十三节，`pnpm backend:check`） |
-| smoke.sh                    | 冒烟验收（构建后启动心跳检查）                                                              |
-| release.sh                  | 版本发布（verify:quick → version bump → commit，失败自动回滚）                              |
-| verify.sh                   | 完整验证流水线聚合（typecheck → lint → format → arch → doc → doc-links → 残渣 → test）      |
-| update-state.sh             | 重新生成 `docs/PROJECT_STATE.md` 自动段（扫描源码，脚本管事实 / 人管"为什么"）              |
-| check-doc-freshness.sh      | 代码改动但状态文档未同步 → ERROR（`--staged` 用于 pre-commit 增量检查；版本 bump 豁免）     |
-| check-doc-links.mjs         | 文档本地引用死链检查（`docs/`、`scripts/`、根级 README/AGENTS；`pnpm doc:links`）           |
-| update-business-snapshot.sh | 更新 `docs/business-snapshot.md`「最近更新」段并格式化（业务需求/计划变化后运行）           |
-| check-business-freshness.sh | 计划/决策文档改动但业务快照未同步 → ERROR（`--staged` 用于 pre-commit 增量检查）            |
+| 脚本                           | 作用                                                                                                                                                       |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| check-typecheck.sh             | 逐包 tsc --noEmit，聚合退出码                                                                                                                              |
+| check-lint.sh                  | 逐包 eslint（须经 `pnpm lint` 调用，脚本依赖 pnpm 注入 PATH）                                                                                              |
+| check-architecture.sh          | 架构护栏 14 项（依赖方向 / 跨模块导入 / 文件行数；ERROR 与 WARN 均阻断）                                                                                   |
+| scan-ai-residue.sh             | AI 残渣扫描 10 类（`--staged` 用于 pre-commit 增量扫描；ERROR / WARN 均阻断）                                                                              |
+| check-feature-rules.sh         | 业务特征规则检查（success 不在 vo 判断、filter 不返回 entity、id 生成放 domain 等）                                                                        |
+| check-frontend-rules.sh        | 前端 UI 规则检查（详见第十二节，`pnpm frontend:check`）                                                                                                    |
+| check-backend-rules.sh         | 后端规范检查（自增 id / 软删除 / 按 id 路由 / Swagger，详见第十三节，`pnpm backend:check`）                                                                |
+| check-stats-instrumentation.sh | 使用统计埋点检查：三端 App.tsx 必须挂载 `<UsageTracker>`，每个路由必须在 `src/usage/routes.ts` 登记（漏登记报 ERROR 并打印要补的那行，`pnpm stats:check`） |
+| smoke.sh                       | 冒烟验收（构建后启动心跳检查）                                                                                                                             |
+| release.sh                     | 版本发布（verify:quick → version bump → commit，失败自动回滚）                                                                                             |
+| verify.sh                      | 完整验证流水线聚合（typecheck → lint → format → arch → doc → doc-links → 残渣 → test）                                                                     |
+| update-state.sh                | 重新生成 `docs/PROJECT_STATE.md` 自动段（扫描源码，脚本管事实 / 人管"为什么"）                                                                             |
+| check-doc-freshness.sh         | 代码改动但状态文档未同步 → ERROR（`--staged` 用于 pre-commit 增量检查；版本 bump 豁免）                                                                    |
+| check-doc-links.mjs            | 文档本地引用死链检查（`docs/`、`scripts/`、根级 README/AGENTS；`pnpm doc:links`）                                                                          |
+| update-business-snapshot.sh    | 更新 `docs/business-snapshot.md`「最近更新」段并格式化（业务需求/计划变化后运行）                                                                          |
+| check-business-freshness.sh    | 计划/决策文档改动但业务快照未同步 → ERROR（`--staged` 用于 pre-commit 增量检查）                                                                           |
 
 新增扫描/校验脚本：必须加入 `package.json` 对应脚本、`verify:quick`、pre-commit/pre-push 与 CI 工作流，保持入口一致。
 
@@ -137,7 +140,8 @@ apps/cron-service/src/modules/<feature>/   同上
    检测源码改动 → `update-state.sh` 重生成并暂存 `PROJECT_STATE.md` → `prettier --check` 暂存文件 →
    `check-staged-typecheck.sh` → `scan-ai-residue.sh --staged` → `check-doc-freshness.sh --staged` →
    `check-doc-links.mjs` → `check-business-freshness.sh --staged`（计划/决策改动需同 commit 同步 `business-snapshot.md`）→
-   `check-staged-feature-rules.sh` → `check-frontend-rules.sh` → `check-backend-rules.sh`。
+   `check-staged-feature-rules.sh` → `check-frontend-rules.sh` → `check-backend-rules.sh` →
+   `check-stats-instrumentation.sh`。
    pre-commit **不跑** lint / test，二者由 **pre-push** 的 `pnpm verify:quick` 全量执行。
 4. 提交信息遵循约定式提交 `feat/fix/refactor/chore/docs/test/...`。
 5. **发版（version bump）提交不带版本号**：`chore: bump <app> version`（单 app）或 `chore: bump frontend versions`（多前端一次提交）。禁止 `to 0.1.29` 这类带具体版本号的后缀。`release.sh` 会在 bump commit 后自动打版本 tag（`v<app>-<version>` 单 app / `v<version>` all）仅作版本标记；**CD 监听 main push 的 `package.json` 变化，由 `detect-release` 版本门禁决定是否部署（非版本变化自动跳过）**。

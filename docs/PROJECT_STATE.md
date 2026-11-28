@@ -73,6 +73,7 @@
 | role          | 1   | 1   | 1     | 2    | ✅ 完整 |
 | system-config | 1   | 1   | 1     | 2    | ✅ 完整 |
 | system-log    | 1   | 1   | 1     | 2    | ✅ 完整 |
+| usage-stats   | 1   | 2   | 1     | 2    | ✅ 完整 |
 | user          | 1   | 1   | 1     | 2    | ✅ 完整 |
 | user-group    | 1   | 1   | 1     | 2    | ✅ 完整 |
 | voc           | 1   | 1   | 1     | 1    | ✅ 完整 |
@@ -119,6 +120,7 @@
 | RolePermission    |      |
 | AuthSession       |      |
 | AuditLog          |      |
+| UsageEvent        |      |
 | Notification      |      |
 | File              |      |
 | SystemConfig      |      |
@@ -188,6 +190,7 @@
 | 20261023000000_add_md_doc_collaborators              |      |
 | 20261111000000_add_user_group_and_permission_tree    |      |
 | 20261112000000_add_user_employee_no                  |      |
+| 20261120000000_add_usage_event                       |      |
 
 <!-- AUTO-MIGRATIONS-END -->
 
@@ -197,9 +200,9 @@
 
 | 目录              | spec 数量 |
 | ----------------- | --------- |
-| apps/api-service  | 7         |
+| apps/api-service  | 8         |
 | apps/cron-service | 2         |
-| **合计**          | **9**     |
+| **合计**          | **10**    |
 
 <!-- AUTO-TESTS-END -->
 
@@ -296,6 +299,7 @@
 | role          | Get    | /api/roles/options                                            |
 | system-config | Get    | /api/system-config/:id                                        |
 | system-log    | Get    | /api/system-logs                                              |
+| usage-stats   | Get    | /api/usage-stats/overview                                     |
 | user          | Get    | /api/users                                                    |
 | user          | Get    | /api/users/groups                                             |
 | user-group    | Get    | /api/user-groups                                              |
@@ -334,6 +338,7 @@
 | recognition   | Post   | /api/recognition/exchange/orders                              |
 | recognition   | Post   | /api/recognition/products                                     |
 | role          | Post   | /api/roles                                                    |
+| usage-stats   | Post   | /api/usage-events                                             |
 | user-group    | Post   | /api/user-groups                                              |
 | voc           | Post   | /api/voc/tickets                                              |
 | exchange-rate | Put    | /api/system/exchange-rates/:id                                |

@@ -44,6 +44,9 @@ importers:
       '@owl/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@owl/usage-tracker':
+        specifier: workspace:*
+        version: link:../../packages/usage-tracker
       axios:
         specifier: ^1.7.7
         version: 1.19.0
@@ -62,6 +65,9 @@ importers:
       react-router-dom:
         specifier: ^6.28.0
         version: 6.30.4(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      recharts:
+        specifier: ^3.10.1
+        version: 3.10.1(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react-is@18.3.1)(react@19.2.8)(redux@5.0.1)
       vditor:
         specifier: ^4.0.0
         version: 4.0.0
@@ -242,6 +248,9 @@ importers:
       '@owl/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@owl/usage-tracker':
+        specifier: workspace:*
+        version: link:../../packages/usage-tracker
       axios:
         specifier: ^1.7.7
         version: 1.19.0
@@ -355,6 +364,9 @@ importers:
       '@owl/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@owl/usage-tracker':
+        specifier: workspace:*
+        version: link:../../packages/usage-tracker
       axios:
         specifier: ^1.7.7
         version: 1.19.0
@@ -475,6 +487,21 @@ importers:
 
   packages/shared:
     devDependencies:
+      typescript:
+        specifier: ^5.6.2
+        version: 5.9.3
+
+  packages/usage-tracker:
+    devDependencies:
+      '@types/react':
+        specifier: ^19.0.0
+        version: 19.2.18
+      react:
+        specifier: ^19.0.0
+        version: 19.2.8
+      react-router-dom:
+        specifier: ^6.28.0
+        version: 6.30.4(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       typescript:
         specifier: ^5.6.2
         version: 5.9.3

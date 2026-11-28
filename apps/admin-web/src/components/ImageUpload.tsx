@@ -19,6 +19,8 @@ const ZOOM_DEFAULT = 1;
 const ROTATION_STEP = 90;
 const MIN_CROP_SIZE = 40;
 const INITIAL_CROP_PERCENT = 90;
+// Arco Modal/Drawer 默认同为 1001；裁剪窗必须压过业务抽屉，但低于 Notification/Message（1003）以便报错提示可见。
+const CROP_MODAL_Z_INDEX = 1002;
 
 export interface ImageUploadProps {
   value?: string;
@@ -160,6 +162,8 @@ export function ImageUpload({
         onCancel={() => finishCrop(false)}
         okButtonProps={{ disabled: !completedCrop?.width }}
         getPopupContainer={getQiankunPopupContainer}
+        wrapStyle={{ zIndex: CROP_MODAL_Z_INDEX }}
+        maskStyle={{ zIndex: CROP_MODAL_Z_INDEX }}
         unmountOnExit
         autoFocus={false}
       >
