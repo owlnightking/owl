@@ -3,6 +3,7 @@ import { Toast, Textarea, NavBar } from "@arco-design/mobile-react";
 import { IconSuccessCircle, IconNotice } from "@arco-design/mobile-react/esm/icon";
 import { get, put } from "../api/client";
 import { PersonName } from "../components/PersonName";
+import { VditorPreview } from "../components/VditorPreview";
 
 interface PendingItem {
   id: string;
@@ -16,12 +17,19 @@ interface PendingItem {
 }
 
 interface NotificationItem {
-  id: string;
+  id: number;
   title: string;
   content: string;
   type: string;
+  status: string;
+  announcementId: number | null;
   createdAt: string;
-  read: boolean;
+}
+
+interface AnnouncementDetail {
+  id: number;
+  title: string;
+  content: string;
 }
 
 function ApprovalCard({
@@ -100,9 +108,17 @@ function ApprovalCard({
   );
 }
 
-function NotificationCard({ item }: { item: NotificationItem }) {
+function NotificationCard({ item, onOpen }: { item: NotificationItem; onOpen: (item: NotificationItem) => void }) {
+  const unread = item.status === "unread";
+  const canOpen = item.type === "announcement" && item.announcementId != null;
   return (
-    <div className={`mb-3 rounded-xl p-4 shadow-sm ${item.read ? "bg-white" : "bg-blue-50"}`}>
+    <button
+      type="button"
+      className={`mb-3 block w-full rounded-xl p-4 text-left shadow-sm ${unread ? "bg-blue-50" : "bg-white"}`}
+      onClick={() => {
+        if (canOpen) onOpen(item);
+      }}
+    >
       <div className="flex items-start gap-3">
         <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100">
           <IconSuccessCircle />
@@ -110,11 +126,58 @@ function NotificationCard({ item }: { item: NotificationItem }) {
         <div className="flex-1">
           <div className="flex items-center justify-between">
             <h3 className="font-medium text-gray-800">{item.title}</h3>
-            {!item.read && <span className="h-2 w-2 rounded-full bg-red-500" />}
+            {unread && <span className="h-2 w-2 rounded-full bg-red-500" />}
           </div>
           <p className="mt-1 text-sm text-gray-600">{item.content}</p>
-          <p className="mt-2 text-xs text-gray-400">{item.createdAt?.slice(0, 10)}</p>
+          <p className="mt-2 text-xs text-gray-400">
+            {item.createdAt?.slice(0, 10)}
+            {canOpen ? " · 点击查看全文" : ""}
+          </p>
         </div>
+      </div>
+    </button>
+  );
+}
+
+function AnnouncementDetailOverlay({ announcementId, onClose }: { announcementId: number; onClose: () => void }) {
+  const [detail, setDetail] = useState<AnnouncementDetail | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    get<AnnouncementDetail>(`/announcements/${announcementId}`)
+      .then((res) => {
+        if (!cancelled) setDetail(res);
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [announcementId]);
+
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col bg-white">
+      <NavBar
+        title="公告详情"
+        leftContent={
+          <button type="button" className="text-sm text-blue-500" onClick={onClose}>
+            返回
+          </button>
+        }
+      />
+      <div className="flex-1 overflow-auto px-4 pb-8 pt-2">
+        {failed ? (
+          <div className="py-10 text-center text-sm text-gray-400">加载失败</div>
+        ) : detail ? (
+          <>
+            <h1 className="mb-3 text-lg font-semibold text-gray-800">{detail.title}</h1>
+            <VditorPreview content={detail.content} />
+          </>
+        ) : (
+          <div className="py-10 text-center text-sm text-gray-400">加载中…</div>
+        )}
       </div>
     </div>
   );
@@ -124,6 +187,7 @@ export function MessagePage() {
   const [pending, setPending] = useState<PendingItem[]>([]);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [tab, setTab] = useState<"approval" | "notification">("approval");
+  const [openAnnouncementId, setOpenAnnouncementId] = useState<number | null>(null);
 
   const fetchData = async () => {
     try {
@@ -161,6 +225,20 @@ export function MessagePage() {
     }
   };
 
+  const openNotification = async (item: NotificationItem) => {
+    if (item.announcementId != null) {
+      if (item.status === "unread") {
+        try {
+          await put(`/notifications/${item.id}/read`);
+          setNotifications((prev) => prev.map((n) => (n.id === item.id ? { ...n, status: "read" } : n)));
+        } catch {
+          // 已读失败不阻断查看全文
+        }
+      }
+      setOpenAnnouncementId(item.announcementId);
+    }
+  };
+
   return (
     <div className="min-h-dvh bg-gray-100">
       <NavBar title="消息" />
@@ -191,11 +269,17 @@ export function MessagePage() {
             <div className="py-8 text-center text-gray-400 text-sm">暂无待审批</div>
           )
         ) : notifications.length > 0 ? (
-          notifications.map((item) => <NotificationCard key={item.id} item={item} />)
+          notifications.map((item) => (
+            <NotificationCard key={item.id} item={item} onOpen={(n) => void openNotification(n)} />
+          ))
         ) : (
           <div className="py-8 text-center text-gray-400 text-sm">暂无通知</div>
         )}
       </div>
+
+      {openAnnouncementId != null && (
+        <AnnouncementDetailOverlay announcementId={openAnnouncementId} onClose={() => setOpenAnnouncementId(null)} />
+      )}
     </div>
   );
 }

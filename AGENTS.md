@@ -214,10 +214,10 @@ Pod 环境变量 (envFrom secretRef)
 
 ### Secret 清单
 
-| Secret 名称           | 明文（不入库）                      | 密文（入库）                            | 用途                 | 数据项                                                                                           |
-| --------------------- | ----------------------------------- | --------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------ |
-| `api-service-secret`  | `k8s/base/api-service-secret.yaml`  | `k8s/base/api-service-secret.enc.yaml`  | API 服务敏感配置     | DATABASE_URL, FEISHU_APP_SECRET, JWT_SECRET, MINIO_SECRET_KEY, POSTGRES_PASSWORD, REDIS_PASSWORD |
-| `cron-service-secret` | `k8s/base/cron-service-secret.yaml` | `k8s/base/cron-service-secret.enc.yaml` | 定时任务服务敏感配置 | DATABASE_URL, FEISHU_BUSINESS_APP_SECRET, POSTGRES_PASSWORD, REDIS_PASSWORD                      |
+| Secret 名称           | 明文（不入库）                      | 密文（入库）                            | 用途                 | 数据项                                                                                                                     |
+| --------------------- | ----------------------------------- | --------------------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `api-service-secret`  | `k8s/base/api-service-secret.yaml`  | `k8s/base/api-service-secret.enc.yaml`  | API 服务敏感配置     | DATABASE_URL, FEISHU_APP_SECRET, FEISHU_NOTIFY_APP_SECRET, JWT_SECRET, MINIO_SECRET_KEY, POSTGRES_PASSWORD, REDIS_PASSWORD |
+| `cron-service-secret` | `k8s/base/cron-service-secret.yaml` | `k8s/base/cron-service-secret.enc.yaml` | 定时任务服务敏感配置 | DATABASE_URL, FEISHU_BUSINESS_APP_SECRET, POSTGRES_PASSWORD, REDIS_PASSWORD                                                |
 
 ### 密钥与工具
 

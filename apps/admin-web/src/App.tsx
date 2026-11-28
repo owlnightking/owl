@@ -22,6 +22,9 @@ import { SampleListPage } from "./pages/SampleListPage";
 import { ExchangeRatesPage } from "./pages/ExchangeRatesPage";
 import { PromotionsPage } from "./pages/PromotionsPage";
 import { EmployeesPage } from "./pages/EmployeesPage";
+import { AnnouncementsPage } from "./pages/AnnouncementsPage";
+import { AnnouncementEditorPage } from "./pages/AnnouncementEditorPage";
+import { AnnouncementPreviewPage } from "./pages/AnnouncementPreviewPage";
 
 function AppRoutes() {
   return (
@@ -141,6 +144,18 @@ function AppRoutes() {
               </RequirePermission>
             }
           />
+          <Route
+            element={
+              <RequirePermission permission="talent:announcement:read">
+                <Outlet />
+              </RequirePermission>
+            }
+          >
+            <Route path="/talent/announcements" element={<AnnouncementsPage />} />
+            <Route path="/talent/announcements/new" element={<AnnouncementEditorPage />} />
+            <Route path="/talent/announcements/:id/edit" element={<AnnouncementEditorPage />} />
+            <Route path="/talent/announcements/:id/preview" element={<AnnouncementPreviewPage />} />
+          </Route>
         </Route>
         <Route path="*" element={<Navigate to="/home" replace />} />
       </Routes>

@@ -6,6 +6,7 @@ export interface NotificationItem {
   type: string;
   channel: string;
   status: string;
+  announcementId: number | null;
   sentAt: Date | null;
   createdAt: Date;
 }
@@ -16,6 +17,7 @@ export interface NotificationCreateInput {
   content: string;
   type?: string;
   channel?: string;
+  announcementId?: number;
 }
 
 export interface NotificationRepositoryPort {
@@ -26,6 +28,7 @@ export interface NotificationRepositoryPort {
   countUnread(userId: number): Promise<number>;
   findById(id: number): Promise<NotificationItem | null>;
   create(input: NotificationCreateInput): Promise<NotificationItem>;
+  createMany(inputs: NotificationCreateInput[]): Promise<number>;
   markRead(id: number): Promise<void>;
   markAllRead(userId: number): Promise<void>;
 }

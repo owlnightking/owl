@@ -31,6 +31,7 @@ const ROUTE_FIRST_LEVEL: Record<string, string> = {
   departments: "部门管理",
   files: "文件管理",
   notifications: "通知管理",
+  announcements: "行政公告",
   "audit-logs": "审计日志",
   "system-config": "系统配置",
   "md-docs": "文档中心/文档列表",

@@ -59,6 +59,7 @@ model User {
   mdDocCollaborations MdDocCollaborator[]
   promotionApplications PromotionApplication[]
   expGrants        EmployeeExpGrant[]
+  announcements    Announcement[] @relation("AnnouncementCreator")
 
   @@map("user")
 }
@@ -265,20 +266,23 @@ model UsageEvent {
 }
 
 model Notification {
-  id        Int       @id @default(autoincrement())
-  userId    Int?      @map("user_id")
-  title     String
-  content   String
-  type      String    @default("system")
-  channel   String    @default("webhook")
-  status    String    @default("unread")
-  sentAt    DateTime? @db.Timestamp(0) @map("sent_at")
-  createdAt DateTime @db.Timestamp(0)  @default(now()) @map("created_at")
-  updatedAt DateTime @db.Timestamp(0)  @default(now()) @updatedAt @map("updated_at")
-  deletedAt DateTime? @db.Timestamp(0) @map("deleted_at")
-  user      User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  id             Int           @id @default(autoincrement())
+  userId         Int?          @map("user_id")
+  title          String
+  content        String
+  type           String        @default("system")
+  channel        String        @default("webhook")
+  status         String        @default("unread")
+  announcementId Int?          @map("announcement_id")
+  sentAt         DateTime?     @db.Timestamp(0) @map("sent_at")
+  createdAt      DateTime      @db.Timestamp(0) @default(now()) @map("created_at")
+  updatedAt      DateTime      @db.Timestamp(0) @default(now()) @updatedAt @map("updated_at")
+  deletedAt      DateTime?     @db.Timestamp(0) @map("deleted_at")
+  user           User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  announcement   Announcement? @relation(fields: [announcementId], references: [id], onDelete: SetNull)
 
   @@index([userId, status])
+  @@index([announcementId])
   @@map("notification")
 }
 
@@ -413,7 +417,7 @@ model SchedulerRun {
   scheduledAt DateTime @db.Timestamp(0)         @map("scheduled_at")
   startedAt   DateTime? @db.Timestamp(0)        @map("started_at")
   finishedAt  DateTime? @db.Timestamp(0)        @map("finished_at")
-  status      String           @default("PENDING")
+  status      String           @default("pending")
   attempts    Int              @default(0)
   lastError   String?          @map("last_error")
   businessKey String?          @map("business_key")
@@ -615,6 +619,27 @@ model EmployeeExpGrant {
   @@unique([userId, year])
   @@index([year])
   @@map("employee_exp_grant")
+}
+
+// ========== 行政公告（人才中心） ==========
+
+// 一级标题（# 通知标题）即 title；content 存完整 Markdown
+model Announcement {
+  id          Int          @id @default(autoincrement())
+  title       String
+  content     String
+  excerpt     String?
+  status      String       @default("draft") // draft | published
+  publishedAt DateTime?    @db.Timestamp(0) @map("published_at")
+  createdBy   Int          @map("created_by")
+  createdAt   DateTime     @db.Timestamp(0) @default(now()) @map("created_at")
+  updatedAt   DateTime     @db.Timestamp(0) @default(now()) @updatedAt @map("updated_at")
+  deletedAt   DateTime?    @db.Timestamp(0) @map("deleted_at")
+  creator     User         @relation("AnnouncementCreator", fields: [createdBy], references: [id])
+  notifications Notification[]
+
+  @@index([status, publishedAt])
+  @@map("announcement")
 }
 
 // ========== 付费知识（副业域） ==========

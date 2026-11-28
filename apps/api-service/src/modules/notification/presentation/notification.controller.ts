@@ -134,6 +134,7 @@ export class NotificationController {
       type: item.type,
       channel: item.channel,
       status: item.status,
+      announcementId: item.announcementId,
       sentAt: item.sentAt?.toISOString() ?? null,
       createdAt: item.createdAt.toISOString(),
     };

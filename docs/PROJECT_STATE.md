@@ -9,7 +9,7 @@
 - 实施顺序（ADR 013，唯一排期事实源 `docs/implementation-plan.md`）：**P1 系统基座 → P2 人才中心 → P3 财务一期 → P4 业务链路跑通**；SaaS 后置。
 - 当前目标：**P1-1 权限码表统一 + 角色授权**（实施中）。P1 其余批次：组织同步修正、登录兜底、审批记录同步、编号/导出/字典/审计小件。
 - 已完成历史基线：Phase 0 工程护栏与 CI/CD；Phase 1 飞书 OAuth + JWT 双 token；S0 支撑域底座（Prisma 单例 / system-config / permission / notification / file / 二级菜单 / mock 登录）；S1 认可中心闭环（Badge/Recognition/Coin/Stamina/Product/Exchange）；B1 付费知识 md 文档库；M0-v1 产品线骨架（IPD 五期 + SPU/SKU + GTM/ISC/VOC + 汇率）；T1 晋升与职级经验（人才中心 P2-0，提前实施，ADR 015）。
-- P2 人才中心：**晋升与职级经验（P2-0）已完成**（人才中心菜单 / 人员晋升 / 员工档案 / 工作台首页个人中心），其余批次未开始；P3 财务一期 / P4 业务链路：未开始，范围见 implementation-plan。
+- P2 人才中心：**晋升与职级经验（P2-0）已完成**（人才中心菜单 / 人员晋升 / 员工档案 / 工作台首页个人信息），其余批次未开始；P3 财务一期 / P4 业务链路：未开始，范围见 implementation-plan。
 - 部署：K3s 已部署；mobile-web（飞书 OAuth，k8s NodePort 9263）已上线但页面全 mock。
 - CI/CD：CD 为 main push 触发（paths 命中 package.json + 版本门禁），`v*` tag 仅作版本标记。
 
@@ -85,26 +85,27 @@
 
 ### 模块说明（人工维护，改代码时同步）
 
-| 模块          | 说明                                                                                                 |
-| ------------- | ---------------------------------------------------------------------------------------------------- |
-| auth          | 飞书 OAuth 登录 / JWT 双 token / Redis 会话与黑名单 / 无感刷新 / SSO Cookie；P1-1 增加超管与权限缓存 |
-| user          | 用户查询、角色分配、启停用；组织字段由飞书同步维护（P1-2）                                           |
-| role          | 角色 CRUD + 权限绑定；已并入管理台「权限配置 · 配置 Tab」（左侧角色、右侧权限树）                    |
-| permission    | 权限点管理 + P1-1 单一注册表（`packages/permission`）派生种子/菜单/路由/按钮/接口                    |
-| audit-log     | 全局写操作拦截器 → audit_log；P1-5 增加越权与导出审计                                                |
-| field-config  | 动态字段配置；业务字典 P1-5 补齐                                                                     |
-| notification  | 内站消息（轮询拉取/已读/事件触发）；飞书机器人推送待补                                               |
-| file          | MinIO 预签名上传下载，桶规划（徽章/商品图/头像/md 附件）；P1-1 补上传权限                            |
-| system-config | 可配参数（认可币额/体力上限/绩效系数等）+ 字典                                                       |
-| system-log    | 系统日志查询（与 audit-log 分列）                                                                    |
-| exchange-rate | 汇率体系：cron 每日抓取 + 人工校验；菜单码 P1-1 修正                                                 |
-| ipd           | 产品线 / SPU / SKU / IPD 五期记录；P4 立项、设计、手办样主线                                         |
-| gtm           | campaign / KOL / 社群反馈 / 预售；P4 增加 tiktok_shop 平台与 SPU 关联                                |
-| isc           | 供应商 / 报价 / 生产批次 / 头程；P4 串联试单链路                                                     |
-| voc           | 工单（五渠道）；SLA/知识库二期                                                                       |
-| md-doc        | 付费知识文档库，已停止扩展                                                                           |
-| mcp           | 空壳，暂不投入                                                                                       |
-| project       | 空壳，P4 并入 `ipd` 后删除                                                                           |
+| 模块          | 说明                                                                                                          |
+| ------------- | ------------------------------------------------------------------------------------------------------------- |
+| auth          | 飞书 OAuth 登录 / JWT 双 token / Redis 会话与黑名单 / 无感刷新 / SSO Cookie；P1-1 增加超管与权限缓存          |
+| user          | 用户查询、角色分配、启停用；组织字段由飞书同步维护（P1-2）                                                    |
+| role          | 角色 CRUD + 权限绑定；已并入管理台「权限配置 · 配置 Tab」（左侧角色、右侧权限树）                             |
+| permission    | 权限点管理 + P1-1 单一注册表（`packages/permission`）派生种子/菜单/路由/按钮/接口                             |
+| audit-log     | 全局写操作拦截器 → audit_log；P1-5 增加越权与导出审计                                                         |
+| field-config  | 动态字段配置；业务字典 P1-5 补齐                                                                              |
+| notification  | 内站消息（轮询拉取/已读/事件触发）；行政公告发布时全员写入；通用飞书机器人推送仍待补                          |
+| announcement  | 行政公告（人才中心）：Vditor Markdown、一级标题即标题；发布 → 站内全员 + 飞书逐人私聊（cli_ab8aa5cba0f99cb4） |
+| file          | MinIO 预签名上传下载，桶规划（徽章/商品图/头像/md 附件）；P1-1 补上传权限                                     |
+| system-config | 可配参数（认可币额/体力上限/绩效系数等）+ 字典                                                                |
+| system-log    | 系统日志查询（与 audit-log 分列）                                                                             |
+| exchange-rate | 汇率体系：cron 每日抓取 + 人工校验；菜单码 P1-1 修正                                                          |
+| ipd           | 产品线 / SPU / SKU / IPD 五期记录；P4 立项、设计、手办样主线                                                  |
+| gtm           | campaign / KOL / 社群反馈 / 预售；P4 增加 tiktok_shop 平台与 SPU 关联                                         |
+| isc           | 供应商 / 报价 / 生产批次 / 头程；P4 串联试单链路                                                              |
+| voc           | 工单（五渠道）；SLA/知识库二期                                                                                |
+| md-doc        | 付费知识文档库，已停止扩展                                                                                    |
+| mcp           | 空壳，暂不投入                                                                                                |
+| project       | 空壳，P4 并入 `ipd` 后删除                                                                                    |
 
 ## ### 自动 ### 数据模型
 

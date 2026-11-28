@@ -7,11 +7,13 @@ import {
   IconApps,
   IconHeart,
   IconMessage,
+  IconNotification,
 } from "@arco-design/web-react/icon";
 import { useNavigate } from "react-router-dom";
 import { ProfileCard } from "../components/ProfileCard";
 import { APP_ROUTES, hasAppAccess } from "@owl/permission";
 import { useAuthStore } from "../store/auth";
+import { get } from "../api/client";
 
 function SkeletonBlock({ className }: { className?: string }) {
   return <div className={`animate-pulse rounded bg-gray-200 ${className ?? ""}`} />;
@@ -83,50 +85,20 @@ const APP_COLORS: Record<string, { bg: string; icon: string }> = {
 };
 
 interface NoticeItem {
-  id: string;
-  icon: string;
+  id: number;
   title: string;
+  excerpt: string | null;
   content: string;
+  publishedAt: string | null;
   createdAt: string;
 }
 
-const MOCK_NOTICES: NoticeItem[] = [
-  {
-    id: "1",
-    icon: "https://via.placeholder.com/32",
-    title: "系统升级通知",
-    content: "系统将于今晚22:00进行升级维护，预计持续2小时。",
-    createdAt: "2024-01-15",
-  },
-  {
-    id: "2",
-    icon: "https://via.placeholder.com/32",
-    title: "新功能上线",
-    content: "认功能已正式上线，欢迎大家使用并反馈意见。",
-    createdAt: "2024-01-14",
-  },
-  {
-    id: "3",
-    icon: "https://via.placeholder.com/32",
-    title: "春节放假通知",
-    content: "公司春节放假时间为2月5日至2月18日，请提前安排好工作。",
-    createdAt: "2024-01-13",
-  },
-  {
-    id: "4",
-    icon: "https://via.placeholder.com/32",
-    title: "团建活动通知",
-    content: "本月团建活动定于下周六，地点待定，请大家踊跃报名。",
-    createdAt: "2024-01-12",
-  },
-  {
-    id: "5",
-    icon: "https://via.placeholder.com/32",
-    title: "新员工入职",
-    content: "欢迎新同事加入团队，请大家多多关照。",
-    createdAt: "2024-01-11",
-  },
-];
+interface AnnouncementPage {
+  list: NoticeItem[];
+  pageNum: number;
+  pageSize: number;
+  total: number;
+}
 
 interface RecognitionItem {
   id: string;
@@ -242,27 +214,22 @@ const MOCK_RECOGNITIONS: RecognitionItem[] = [
   },
 ];
 
-function NoticeCard({ item }: { item: NoticeItem }) {
-  const [imgError, setImgError] = useState(false);
-
+function NoticeCard({ item, onClick }: { item: NoticeItem; onClick?: (item: NoticeItem) => void }) {
   return (
-    <div className="flex items-start gap-3 rounded-lg border border-gray-100 p-3 transition-colors hover:bg-gray-50">
-      <img
-        src={
-          imgError
-            ? "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Crect fill='%23dbeafe' width='32' height='32' rx='4'/%3E%3C/svg%3E"
-            : item.icon
-        }
-        alt=""
-        className="mt-0.5 h-8 w-8 flex-shrink-0 rounded object-cover"
-        onError={() => setImgError(true)}
-      />
+    <button
+      type="button"
+      className="flex w-full items-start gap-3 rounded-lg border border-gray-100 p-3 text-left transition-colors hover:bg-gray-50"
+      onClick={() => onClick?.(item)}
+    >
+      <span className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded bg-blue-50 text-blue-500">
+        <IconNotification />
+      </span>
       <div className="min-w-0 flex-1">
         <h4 className="text-sm font-medium text-gray-800">{item.title}</h4>
-        <p className="mt-1 line-clamp-2 text-xs text-gray-500">{item.content}</p>
+        <p className="mt-1 line-clamp-2 text-xs text-gray-500">{item.excerpt ?? item.content}</p>
       </div>
-      <span className="flex-shrink-0 text-xs text-gray-400">{item.createdAt}</span>
-    </div>
+      <span className="flex-shrink-0 text-xs text-gray-400">{(item.publishedAt ?? item.createdAt).slice(0, 10)}</span>
+    </button>
   );
 }
 
@@ -307,11 +274,34 @@ export function HomePage() {
   const navigate = useNavigate();
   const permissions = useAuthStore((s) => s.user?.permissions);
   const [recognitions, setRecognitions] = useState(MOCK_RECOGNITIONS);
+  const [notices, setNotices] = useState<NoticeItem[]>([]);
+  const [selectedNotice, setSelectedNotice] = useState<NoticeItem | null>(null);
+  const [noticeLoading, setNoticeLoading] = useState(true);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const timer = setTimeout(() => setLoading(false), 800);
     return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    setNoticeLoading(true);
+    get<AnnouncementPage>("/announcements/published", { page: 1, pageSize: 10 })
+      .then((res) => {
+        if (!cancelled) setNotices(res.list);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          Notification.error({ title: "提示", content: "企业通知加载失败" });
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setNoticeLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   if (loading) {
@@ -344,9 +334,17 @@ export function HomePage() {
             企业通知
           </h2>
           <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">
-            {MOCK_NOTICES.map((item) => (
-              <NoticeCard key={item.id} item={item} />
-            ))}
+            {noticeLoading ? (
+              <div className="space-y-2">
+                {[1, 2, 3].map((i) => (
+                  <SkeletonBlock key={i} className="h-16 w-full rounded-lg" />
+                ))}
+              </div>
+            ) : notices.length > 0 ? (
+              notices.map((item) => <NoticeCard key={item.id} item={item} onClick={setSelectedNotice} />)
+            ) : (
+              <div className="py-8 text-center text-sm text-gray-400">暂无企业通知</div>
+            )}
           </div>
         </div>
 
@@ -394,11 +392,11 @@ export function HomePage() {
         </div>
       </div>
 
-      {/* 右侧 1/3：上「个人中心」（与左侧企业通知同排），下「认可动态」 */}
+      {/* 右侧 1/3：上「个人信息」（与左侧企业通知同排、等高），下「认可动态」 */}
       <div className="flex min-w-0 flex-[1] min-h-0 flex-col gap-3">
-        <div className="flex-shrink-0 rounded-lg bg-white px-4 pb-3 pt-4">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg bg-white px-4 pb-3 pt-4">
           <h2 className="mb-2 flex flex-shrink-0 items-center border-l-[3px] border-blue-500 pl-2.5 text-sm font-bold text-gray-500">
-            个人中心
+            个人信息
           </h2>
           <ProfileCard />
         </div>
@@ -417,6 +415,39 @@ export function HomePage() {
           </div>
         </div>
       </div>
+
+      {selectedNotice && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          onClick={() => setSelectedNotice(null)}
+          role="presentation"
+        >
+          <div
+            className="max-h-[80vh] w-full max-w-lg overflow-auto rounded-xl bg-white p-5 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="notice-detail-title"
+          >
+            <div className="mb-3 flex items-start justify-between gap-3">
+              <h3 id="notice-detail-title" className="text-base font-semibold text-gray-800">
+                {selectedNotice.title}
+              </h3>
+              <button
+                type="button"
+                className="text-sm text-gray-400 hover:text-gray-600"
+                onClick={() => setSelectedNotice(null)}
+              >
+                关闭
+              </button>
+            </div>
+            <p className="mb-2 text-xs text-gray-400">
+              {(selectedNotice.publishedAt ?? selectedNotice.createdAt).slice(0, 10)}
+            </p>
+            <div className="whitespace-pre-wrap text-sm leading-relaxed text-gray-700">{selectedNotice.content}</div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

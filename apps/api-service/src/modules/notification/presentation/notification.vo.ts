@@ -23,6 +23,9 @@ export class NotificationVo {
   @ApiProperty({ description: "消息状态", example: "unread" })
   status!: string;
 
+  @ApiProperty({ description: "关联行政公告 id", nullable: true, example: 1 })
+  announcementId!: number | null;
+
   @ApiProperty({ description: "发送时间", nullable: true, example: "2026-09-20T10:00:00.000Z" })
   sentAt!: string | null;
 

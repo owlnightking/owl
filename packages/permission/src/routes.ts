@@ -120,6 +120,18 @@ export const APP_ROUTES: AppRoutesConfig[] = [
             path: "/talent/employees",
             children: [{ code: "talent:employee:grant", name: "发放经验", type: "button" }],
           },
+          {
+            code: "talent:announcement:read",
+            name: "行政公告",
+            type: "page",
+            path: "/talent/announcements",
+            children: [
+              { code: "talent:announcement:create", name: "新建公告", type: "button" },
+              { code: "talent:announcement:update", name: "编辑公告", type: "button" },
+              { code: "talent:announcement:publish", name: "发布公告", type: "button" },
+              { code: "talent:announcement:delete", name: "删除公告", type: "button" },
+            ],
+          },
         ],
       },
       {

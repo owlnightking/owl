@@ -7,6 +7,8 @@ import type {
   NotificationRepositoryPort,
 } from "../domain/notification.ports";
 
+const CREATE_MANY_BATCH_SIZE = 200;
+
 @Injectable()
 export class PrismaNotificationRepository implements NotificationRepositoryPort {
   constructor(@Inject(DATABASE_CLIENT) private readonly prisma: PrismaClient) {}
@@ -19,6 +21,7 @@ export class PrismaNotificationRepository implements NotificationRepositoryPort 
     type: string;
     channel: string;
     status: string;
+    announcementId: number | null;
     sentAt: Date | null;
     createdAt: Date;
   }): NotificationItem {
@@ -30,6 +33,7 @@ export class PrismaNotificationRepository implements NotificationRepositoryPort 
       type: raw.type,
       channel: raw.channel,
       status: raw.status,
+      announcementId: raw.announcementId,
       sentAt: raw.sentAt,
       createdAt: raw.createdAt,
     };
@@ -53,7 +57,7 @@ export class PrismaNotificationRepository implements NotificationRepositoryPort 
       this.prisma.notification.count({ where }),
     ]);
 
-    return { items: rows.map(this.toItem), total };
+    return { items: rows.map((row) => this.toItem(row)), total };
   }
 
   async countUnread(userId: number): Promise<number> {
@@ -69,17 +73,22 @@ export class PrismaNotificationRepository implements NotificationRepositoryPort 
 
   async create(input: NotificationCreateInput): Promise<NotificationItem> {
     const row = await this.prisma.notification.create({
-      data: {
-        userId: input.userId,
-        title: input.title,
-        content: input.content,
-        type: input.type ?? "system",
-        channel: input.channel ?? "webhook",
-        status: "unread",
-        sentAt: new Date(),
-      },
+      data: this.toCreateData(input),
     });
     return this.toItem(row);
+  }
+
+  async createMany(inputs: NotificationCreateInput[]): Promise<number> {
+    if (inputs.length === 0) return 0;
+    let created = 0;
+    for (let i = 0; i < inputs.length; i += CREATE_MANY_BATCH_SIZE) {
+      const batch = inputs.slice(i, i + CREATE_MANY_BATCH_SIZE);
+      const result = await this.prisma.notification.createMany({
+        data: batch.map((input) => this.toCreateData(input)),
+      });
+      created += result.count;
+    }
+    return created;
   }
 
   async markRead(id: number): Promise<void> {
@@ -94,5 +103,18 @@ export class PrismaNotificationRepository implements NotificationRepositoryPort 
       where: { userId, status: "unread", deletedAt: null },
       data: { status: "read" },
     });
+  }
+
+  private toCreateData(input: NotificationCreateInput) {
+    return {
+      userId: input.userId,
+      title: input.title,
+      content: input.content,
+      type: input.type ?? "system",
+      channel: input.channel ?? "in-app",
+      announcementId: input.announcementId ?? null,
+      status: "unread",
+      sentAt: new Date(),
+    };
   }
 }

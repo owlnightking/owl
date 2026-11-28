@@ -57,6 +57,7 @@ export const ADMIN_SIDER_ITEMS: SiderItem[] = [
     children: [
       { key: "/talent/promotions", label: "人员晋升", permission: "talent:promotion:read" },
       { key: "/talent/employees", label: "员工档案", permission: "talent:employee:read" },
+      { key: "/talent/announcements", label: "行政公告", permission: "talent:announcement:read" },
     ],
   },
   {
