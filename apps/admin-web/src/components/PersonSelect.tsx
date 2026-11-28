@@ -1,6 +1,7 @@
 /**
  * 飞书人员模糊搜索下拉（公共）。
- * 远程 keyword 搜索 + 头像/人名回显；已选标签缓存在组件内，搜索后仍可正确展示。
+ * 远程 keyword 搜索（姓名/别称/邮箱）+ 头像/人名回显；支持单选与多选。
+ * 已选标签缓存在组件内，搜索后仍可正确展示。
  */
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Select, type SelectProps } from "@arco-design/web-react";
@@ -18,11 +19,13 @@ export interface PersonOption {
 type SelectValue = SelectProps["value"];
 
 export interface PersonSelectProps {
+  /** 多选：number[]；单选：number[]（取第一个）或空数组 */
   value: number[];
   onChange: (ids: number[]) => void;
   placeholder?: string;
   disabled?: boolean;
   loading?: boolean;
+  /** 默认多选；false 为单选 */
   multiple?: boolean;
   style?: CSSProperties;
   /** 自定义候选拉取；默认 GET /users?keyword= */
@@ -52,6 +55,17 @@ function mergeOptions(primary: PersonOption[], secondary: PersonOption[]): Perso
     merged.push(item);
   }
   return merged;
+}
+
+function optionLabel(person: PersonOption) {
+  return (
+    <span className="inline-flex min-w-0 items-center gap-2">
+      <PersonName name={person.name} avatarUrl={person.avatarUrl} size={20} className="min-w-0" />
+      {person.nickname && person.nickname !== person.name ? (
+        <span className="shrink-0 text-xs text-gray-400">{person.nickname}</span>
+      ) : null}
+    </span>
+  );
 }
 
 export function PersonSelect({
@@ -118,10 +132,11 @@ export function PersonSelect({
   );
 
   const handleChange = (next: SelectValue) => {
-    const ids = (Array.isArray(next) ? next : next == null ? [] : [next]).map(Number);
+    const raw = Array.isArray(next) ? next : next == null ? [] : [next];
+    let ids = raw.map(Number);
+    if (!multiple) ids = ids.slice(0, 1);
     for (const id of ids) {
-      const cached = labelCache.current.get(id);
-      if (cached) continue;
+      if (labelCache.current.has(id)) continue;
       const found = options.find((item) => item.id === id);
       if (found) labelCache.current.set(id, found);
     }
@@ -135,14 +150,21 @@ export function PersonSelect({
     value: multiple ? value : (value[0] ?? undefined),
     onChange: handleChange,
     options: options.map((person) => ({
-      label: <PersonName name={person.name} avatarUrl={person.avatarUrl} size={20} className="max-w-[220px]" />,
+      label: optionLabel(person),
       value: person.id,
     })),
     renderFormat: (_option, selected) => {
       const id = Number(selected);
       const person = options.find((item) => item.id === id) ?? labelCache.current.get(id);
       if (!person) return String(selected);
-      return <PersonName name={person.name} avatarUrl={person.avatarUrl} size={18} className="max-w-[140px]" />;
+      return (
+        <span className="inline-flex min-w-0 items-center gap-2">
+          <PersonName name={person.name} avatarUrl={person.avatarUrl} size={18} className="min-w-0" />
+          {person.nickname && person.nickname !== person.name ? (
+            <span className="shrink-0 text-xs text-gray-400">{person.nickname}</span>
+          ) : null}
+        </span>
+      );
     },
     filterOption: false,
     showSearch: true,

@@ -115,10 +115,11 @@ export class PrismaUserRepository implements UserRepositoryPort {
       ...(query.keyword
         ? {
             OR: [
-              { name: { contains: query.keyword } },
-              { nickname: { contains: query.keyword } },
-              { employeeNo: { contains: query.keyword } },
-              { email: { contains: query.keyword } },
+              { name: { contains: query.keyword, mode: "insensitive" as const } },
+              { nickname: { contains: query.keyword, mode: "insensitive" as const } },
+              { enName: { contains: query.keyword, mode: "insensitive" as const } },
+              { employeeNo: { contains: query.keyword, mode: "insensitive" as const } },
+              { email: { contains: query.keyword, mode: "insensitive" as const } },
             ],
           }
         : {}),

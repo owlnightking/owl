@@ -141,18 +141,21 @@ export class PrismaMdDocRepository implements MdDocRepositoryPort {
           ? {
               OR: [
                 { name: { contains: keyword, mode: "insensitive" as const } },
+                { nickname: { contains: keyword, mode: "insensitive" as const } },
+                { enName: { contains: keyword, mode: "insensitive" as const } },
                 { email: { contains: keyword, mode: "insensitive" as const } },
               ],
             }
           : {}),
       },
-      select: { id: true, name: true, email: true, avatar240: true },
+      select: { id: true, name: true, nickname: true, email: true, avatar240: true },
       orderBy: { name: "asc" },
       take: USER_OPTION_LIMIT,
     });
     return rows.map((row) => ({
       id: row.id,
       name: row.name,
+      nickname: row.nickname,
       email: row.email,
       avatarUrl: row.avatar240,
     }));

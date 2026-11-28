@@ -122,7 +122,13 @@ export class PrismaUserGroupRepository implements UserGroupRepositoryPort {
       user: {
         deletedAt: null,
         ...(query.keyword
-          ? { OR: [{ name: { contains: query.keyword } }, { email: { contains: query.keyword } }] }
+          ? {
+              OR: [
+                { name: { contains: query.keyword, mode: "insensitive" as const } },
+                { nickname: { contains: query.keyword, mode: "insensitive" as const } },
+                { email: { contains: query.keyword, mode: "insensitive" as const } },
+              ],
+            }
           : {}),
       },
     };

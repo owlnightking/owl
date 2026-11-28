@@ -19,6 +19,9 @@ export class MdDocUserOptionVo {
   @ApiProperty({ description: "用户姓名", example: "张三" })
   name!: string;
 
+  @ApiProperty({ description: "别称", nullable: true, example: "老张" })
+  nickname!: string | null;
+
   @ApiProperty({ description: "邮箱", nullable: true })
   email!: string | null;
 

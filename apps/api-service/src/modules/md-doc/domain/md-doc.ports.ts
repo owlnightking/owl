@@ -36,6 +36,7 @@ export interface MdDocListQuery {
 export interface MdDocUserOption {
   id: number;
   name: string;
+  nickname?: string | null;
   email: string | null;
   avatarUrl: string | null;
 }
