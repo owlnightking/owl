@@ -20,7 +20,7 @@ import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import { useState, useEffect, useMemo } from "react";
 import { hasAppAccess } from "@owl/permission";
 import { useAuthStore } from "../../store/auth";
-import huiyouLogo from "../assets/huiyou-logo.jpg";
+import huiyouLogo from "../../assets/huiyou-logo.jpg";
 
 const { Header, Content } = ArcoLayout;
 
