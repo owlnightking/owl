@@ -41,13 +41,13 @@
 
 | app          | 类型 | 版本   | 描述 |
 | ------------ | ---- | ------ | ---- |
-| admin-web    | 前端 | 0.2.53 |      |
-| api-service  | 后端 | 0.2.54 |      |
-| cron-service | 后端 | 0.2.53 |      |
-| cron-web     | 前端 | 0.2.53 |      |
-| mobile-web   | 前端 | 0.2.53 |      |
-| owl-web      | 前端 | 0.2.53 |      |
-| portal       | 前端 | 0.2.53 |      |
+| admin-web    | 前端 | 0.2.54 |      |
+| api-service  | 后端 | 0.2.55 |      |
+| cron-service | 后端 | 0.2.54 |      |
+| cron-web     | 前端 | 0.2.54 |      |
+| mobile-web   | 前端 | 0.2.54 |      |
+| owl-web      | 前端 | 0.2.54 |      |
+| portal       | 前端 | 0.2.54 |      |
 
 <!-- AUTO-APPS-END -->
 
