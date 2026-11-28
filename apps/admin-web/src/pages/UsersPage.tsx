@@ -43,7 +43,6 @@ interface UserDepartmentBrief {
 
 interface UserItem {
   id: number;
-  unionId: string;
   name: string;
   nickname: string | null;
   employeeNo: string | null;
@@ -66,8 +65,8 @@ interface UserPageData {
 const DEFAULT_PAGE_SIZE = 10;
 const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
 const STATUS_TEXT: Record<UserStatus, string> = { active: "启用", disabled: "禁用" };
-// 列宽合计：姓名 160 + 别称 100 + 工号 100 + 部门 220 + unionId 180 + 邮箱 200 + 用户组 180 + 状态 90 + 最近登录 160 + 操作 140。增删列时同步
-const TABLE_SCROLL_X = 1530;
+// 列宽合计：姓名 160 + 别称 100 + 工号 100 + 部门 220 + 邮箱 200 + 用户组 180 + 状态 90 + 最近登录 160 + 操作 140。增删列时同步
+const TABLE_SCROLL_X = 1350;
 
 function formatTime(value: string | null): string {
   return value ? new Date(value).toLocaleString() : "-";
@@ -193,16 +192,6 @@ export function UsersPage() {
           </Tooltip>
         );
       },
-    },
-    {
-      title: "unionId",
-      dataIndex: "unionId",
-      width: 180,
-      render: (value: string) => (
-        <Tooltip content={value}>
-          <span className="block max-w-[160px] truncate">{value}</span>
-        </Tooltip>
-      ),
     },
     {
       title: "邮箱",
@@ -344,7 +333,6 @@ export function UsersPage() {
                   ? joinDepartmentPaths(drawerRecord.departments)
                   : "-",
             },
-            { label: "unionId", value: drawerRecord?.unionId ?? "-" },
             { label: "邮箱", value: drawerRecord?.email ?? "-" },
             {
               label: "状态",
