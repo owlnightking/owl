@@ -86,6 +86,15 @@ export class PrismaRoleRepository implements RoleRepositoryPort {
     return role ? this.toItem(role) : null;
   }
 
+  async findPermissionIdByCode(code: string): Promise<number | null> {
+    const permission = await this.prisma.permission.findUnique({
+      where: { code },
+      select: { id: true, deletedAt: true },
+    });
+    // 超管标记可能被历史误软删，仍返回 id 以便 update 时复活
+    return permission?.id ?? null;
+  }
+
   async create(input: RoleCreateInput): Promise<RoleItem> {
     const existing = await this.prisma.role.findUnique({ where: { code: input.code } });
     const role = await this.prisma.$transaction(async (tx) => {
@@ -119,6 +128,11 @@ export class PrismaRoleRepository implements RoleRepositoryPort {
       if (input.permissionIds) {
         await tx.rolePermission.updateMany({ where: { roleId: id }, data: { deletedAt: new Date() } });
         for (const permissionId of input.permissionIds) {
+          // system:super 等可能被软删，写入时一并复活
+          await tx.permission.updateMany({
+            where: { id: permissionId, deletedAt: { not: null } },
+            data: { deletedAt: null },
+          });
           await tx.rolePermission.upsert({
             where: { roleId_permissionId: { roleId: id, permissionId } },
             update: { deletedAt: null },

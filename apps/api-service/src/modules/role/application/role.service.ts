@@ -1,5 +1,6 @@
 import { ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { ApiErrorCode } from "@owl/shared";
+import { SUPER_PERMISSION_CODE } from "@owl/permission";
 import {
   ROLE_REPOSITORY,
   type RoleCreateInput,
@@ -27,6 +28,21 @@ export class RoleService implements RoleServicePort {
     return role;
   }
 
+  /**
+   * 超管角色保存权限时必须始终带上 system:super。
+   * 该码不在权限树中展示，若按树勾选整表重写会被清掉，导致超管失去 bypass。
+   */
+  private async ensureSuperPermission(roleCode: string, permissionIds: number[]): Promise<number[]> {
+    if (roleCode !== "super_admin") {
+      return permissionIds;
+    }
+    const superPerm = await this.roles.findPermissionIdByCode(SUPER_PERMISSION_CODE);
+    if (superPerm == null) {
+      return permissionIds;
+    }
+    return permissionIds.includes(superPerm) ? permissionIds : [...permissionIds, superPerm];
+  }
+
   async list(query: RoleQuery): Promise<{ items: RoleItem[]; total: number }> {
     return this.roles.list(query);
   }
@@ -40,7 +56,8 @@ export class RoleService implements RoleServicePort {
     if (exists) {
       throw new ConflictException({ code: ApiErrorCode.CONFLICT, message: `角色编码已存在: ${input.code}` });
     }
-    return this.roles.create(input);
+    const permissionIds = await this.ensureSuperPermission(input.code, input.permissionIds);
+    return this.roles.create({ ...input, permissionIds });
   }
 
   async update(id: number, input: RoleUpdateInput): Promise<RoleItem> {
@@ -49,7 +66,11 @@ export class RoleService implements RoleServicePort {
     if (role.isSystem && (input.name || input.description)) {
       throw new ConflictException({ code: ApiErrorCode.FORBIDDEN, message: `系统角色不可修改名称: ${role.code}` });
     }
-    const updated = await this.roles.update(id, input);
+    const nextInput: RoleUpdateInput = { ...input };
+    if (input.permissionIds) {
+      nextInput.permissionIds = await this.ensureSuperPermission(role.code, input.permissionIds);
+    }
+    const updated = await this.roles.update(id, nextInput);
     if (!updated) {
       throw new NotFoundException({ code: ApiErrorCode.NOT_FOUND, message: `角色不存在: ${id}` });
     }

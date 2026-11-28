@@ -205,10 +205,10 @@
 
 | 目录                | spec 数量 |
 | ------------------- | --------- |
-| apps/api-service    | 10        |
+| apps/api-service    | 11        |
 | apps/cron-service   | 2         |
 | packages/permission | 1         |
-| **合计**            | **13**    |
+| **合计**            | **14**    |
 
 <!-- AUTO-TESTS-END -->
 

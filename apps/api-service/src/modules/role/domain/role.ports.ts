@@ -53,6 +53,7 @@ export interface RoleRepositoryPort {
   listOptions(): Promise<RoleOption[]>;
   findById(id: number): Promise<RoleItem | null>;
   findByCode(code: string): Promise<RoleItem | null>;
+  findPermissionIdByCode(code: string): Promise<number | null>;
   create(input: RoleCreateInput): Promise<RoleItem>;
   update(id: number, input: RoleUpdateInput): Promise<RoleItem | null>;
   delete(id: number): Promise<void>;

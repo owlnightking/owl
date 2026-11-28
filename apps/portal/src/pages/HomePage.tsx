@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { Notification } from "@arco-design/web-react";
 import {
   IconSettings,
@@ -308,9 +308,6 @@ export function HomePage() {
   const [recognitions, setRecognitions] = useState(MOCK_RECOGNITIONS);
   const [loading, setLoading] = useState(true);
 
-  // 无权限的业务模块不展示入口（超管经 hasAppAccess 放行）
-  const visibleApps = useMemo(() => APP_ROUTES.filter((app) => hasAppAccess(permissions, app.app)), [permissions]);
-
   useEffect(() => {
     const timer = setTimeout(() => setLoading(false), 800);
     return () => clearTimeout(timer);
@@ -352,38 +349,45 @@ export function HomePage() {
           </div>
         </div>
 
-        {/* 下：应用 */}
+        {/* 下：应用 —— 无权限置灰不可点，有权限正常入口 */}
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg bg-white px-4 pb-4 pt-4">
           <h2 className="mb-3 flex flex-shrink-0 items-center border-l-[3px] border-blue-500 pl-2.5 text-sm font-bold text-gray-500">
             系统模块
           </h2>
           <div className="min-h-0 flex-1 overflow-y-auto">
             <div className="grid grid-cols-5 gap-x-3 gap-y-14">
-              {visibleApps.map((app) => {
+              {APP_ROUTES.map((app) => {
+                const allowed = hasAppAccess(permissions, app.app);
                 const colors = APP_COLORS[app.app] ?? { bg: "bg-gray-50", icon: "text-gray-500" };
                 return (
                   <button
                     key={app.app}
-                    onClick={() => navigate(`/${app.app}`)}
-                    className={`flex h-[90px] w-[90px] flex-col items-center justify-center gap-2 rounded-xl border border-gray-100 transition-all hover:shadow-md ${colors.bg}`}
+                    type="button"
+                    disabled={!allowed}
+                    aria-disabled={!allowed}
+                    title={allowed ? undefined : "暂无该模块权限，请联系管理员分配"}
+                    onClick={() => {
+                      if (allowed) navigate(`/${app.app}`);
+                    }}
+                    className={`flex h-[90px] w-[90px] flex-col items-center justify-center gap-2 rounded-xl border border-gray-100 transition-all ${
+                      allowed ? `${colors.bg} hover:shadow-md` : "cursor-not-allowed bg-gray-50 opacity-40 grayscale"
+                    }`}
                   >
-                    <span className={colors.icon}>{APP_ICONS[app.app] ?? <IconApps className="text-[28px]" />}</span>
-                    <span className="text-xs font-medium text-gray-700">{app.name}</span>
+                    <span className={allowed ? colors.icon : "text-gray-400"}>
+                      {APP_ICONS[app.app] ?? <IconApps className="text-[28px]" />}
+                    </span>
+                    <span className={`text-xs font-medium ${allowed ? "text-gray-700" : "text-gray-400"}`}>
+                      {app.name}
+                    </span>
                   </button>
                 );
               })}
-              {visibleApps.length === 0 ? (
-                <div className="col-span-5 rounded-xl border border-dashed border-gray-200 p-6 text-center text-sm text-gray-400">
-                  暂无可访问的业务模块，请联系管理员分配权限
-                </div>
-              ) : (
-                Array.from({ length: Math.max(0, 7 - visibleApps.length) }).map((_, i) => (
-                  <div
-                    key={`placeholder-${i}`}
-                    className="h-[90px] w-[90px] rounded-xl border border-dashed border-gray-200"
-                  />
-                ))
-              )}
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div
+                  key={`placeholder-${i}`}
+                  className="h-[90px] w-[90px] rounded-xl border border-dashed border-gray-200"
+                />
+              ))}
             </div>
           </div>
         </div>

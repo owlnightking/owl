@@ -52,7 +52,7 @@ export function Layout() {
 
   const currentApp = location.pathname.split("/")[1];
 
-  // 无该应用任一权限时从业务模块导航中隐藏（超管经 hasAppAccess 放行）
+  // 有任一模块权限即展示 Tab（超管经 hasAppAccess 放行）；无权限模块本身不渲染
   const visibleModules = useMemo(() => APP_MODULES.filter((app) => hasAppAccess(permissions, app.key)), [permissions]);
 
   const handleLogout = async () => {
@@ -78,9 +78,9 @@ export function Layout() {
           <span className="text-lg font-semibold text-gray-800">Owl</span>
         </button>
 
-        {/* 中间模块导航 - 仅在子应用页面显示；无权限模块不渲染 */}
-        {currentApp && ["owl", "admin", "cron"].includes(currentApp) && visibleModules.length > 0 && (
-          <nav className="flex items-center">
+        {/* 中间模块导航：只要有可访问模块就显示 Tab（含仅勾选业务前台的场景） */}
+        {visibleModules.length > 0 && (
+          <nav className="flex items-center" data-portal-app-nav="true">
             {visibleModules.map((app) => (
               <button
                 key={app.key}
