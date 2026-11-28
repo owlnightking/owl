@@ -30,6 +30,10 @@ model User {
   mobileVisible  Boolean?     @map("mobile_visible")
   departmentIds  Json?        @map("department_ids")
   status         String       @default("active")
+  // 人才中心：当前职级（G0-G5 / M0-M5）、当前经验值、晋升失败累计次数（晋升成功后清零）
+  grade          String       @default("G1")
+  exp            Int          @default(0)
+  promotionFailCount Int      @default(0) @map("promotion_fail_count")
   departmentId   String?      @map("department_id")
   lastLoginAt    DateTime? @db.Timestamp(0)    @map("last_login_at")
   createdAt      DateTime @db.Timestamp(0)     @default(now()) @map("created_at")
@@ -53,6 +57,8 @@ model User {
   mdDocs          MdDoc[]
   mdDocUpdates    MdDoc[]             @relation("MdDocUpdater")
   mdDocCollaborations MdDocCollaborator[]
+  promotionApplications PromotionApplication[]
+  expGrants        EmployeeExpGrant[]
 
   @@map("user")
 }
@@ -563,6 +569,52 @@ model ExchangeOrder {
   @@index([userId, status])
   @@index([status, createdAt])
   @@map("exchange_order")
+}
+
+// ========== 人才中心 ==========
+
+// 晋升申请：移动端经验达标后发起 → HR 同意 → 答辩 → 成功/失败
+// status: applied（已申请）/ defending（答辩中）/ succeeded（晋升成功）/ failed（晋升失败）
+model PromotionApplication {
+  id                 Int       @id @default(autoincrement())
+  userId             Int       @map("user_id")
+  fromGrade          String    @map("from_grade")
+  toGrade            String    @map("to_grade")
+  track              String // G / M
+  status             String    @default("applied")
+  defenseMaterialUrl String?   @map("defense_material_url")
+  defenseTeacherId   Int?      @map("defense_teacher_id")
+  defenseTeacherName String?   @map("defense_teacher_name")
+  defenseComment     String?   @map("defense_comment")
+  defendedAt         DateTime? @db.Timestamp(0) @map("defended_at")
+  approverId         Int?      @map("approver_id")
+  approvedAt         DateTime? @db.Timestamp(0) @map("approved_at")
+  createdAt          DateTime  @db.Timestamp(0) @default(now()) @map("created_at")
+  updatedAt          DateTime  @db.Timestamp(0) @default(now()) @updatedAt @map("updated_at")
+  deletedAt          DateTime? @db.Timestamp(0) @map("deleted_at")
+  user               User      @relation(fields: [userId], references: [id])
+
+  @@index([userId, status])
+  @@index([status, createdAt])
+  @@map("promotion_application")
+}
+
+// 年度经验发放：每个自然年按职级上限的 30% 发一次，(userId, year) 唯一即防重
+model EmployeeExpGrant {
+  id         Int      @id @default(autoincrement())
+  userId     Int      @map("user_id")
+  year       Int
+  grade      String // 发放时职级
+  amount     Int
+  operatorId Int      @map("operator_id")
+  createdAt  DateTime @db.Timestamp(0) @default(now()) @map("created_at")
+  updatedAt  DateTime @db.Timestamp(0) @default(now()) @updatedAt @map("updated_at")
+  deletedAt  DateTime? @db.Timestamp(0) @map("deleted_at")
+  user       User     @relation(fields: [userId], references: [id])
+
+  @@unique([userId, year])
+  @@index([year])
+  @@map("employee_exp_grant")
 }
 
 // ========== 付费知识（副业域） ==========

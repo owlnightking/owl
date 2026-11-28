@@ -109,14 +109,4 @@ export class RecognitionService {
   async countPending(): Promise<number> {
     return this.recognitionRepo.countPending();
   }
-
-  async getLevel(userId: number): Promise<{ level: number; exp: number; nextLevelExp: number }> {
-    const createdAt = await this.recognitionRepo.getUserCreatedAt(userId);
-    if (!createdAt) return { level: 1, exp: 0, nextLevelExp: 1000 };
-
-    const years = new Date().getFullYear() - createdAt.getFullYear();
-    const level = Math.max(1, years);
-    const exp = Math.max(0, await this.recognitionRepo.getRecognitionExp(userId));
-    return { level, exp, nextLevelExp: level * 1000 };
-  }
 }

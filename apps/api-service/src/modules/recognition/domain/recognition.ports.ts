@@ -45,8 +45,6 @@ export interface RecognitionRepositoryPort {
   toggleLike(id: number, userId: number): Promise<boolean>;
   hasLiked(id: number, userId: number): Promise<boolean>;
   countPending(): Promise<number>;
-  getUserCreatedAt(userId: number): Promise<Date | null>;
-  getRecognitionExp(userId: number): Promise<number>;
 }
 
 export const RECOGNITION_REPOSITORY = Symbol("RECOGNITION_REPOSITORY");

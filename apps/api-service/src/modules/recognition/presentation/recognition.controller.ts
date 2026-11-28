@@ -17,13 +17,7 @@ import { RecognitionService } from "../application/recognition.service";
 import { ok, page } from "../../../common/response/api-response";
 import { Inject } from "@nestjs/common";
 import { JwtAuthGuard, PermissionGuard, RequirePermission, CurrentUser, type AuthPrincipal } from "../../auth/index";
-import {
-  RecognitionLevelVo,
-  RecognitionPageVo,
-  RecognitionPendingCountVo,
-  RecognitionVo,
-  ToggleLikeVo,
-} from "./recognition.vo";
+import { RecognitionPageVo, RecognitionPendingCountVo, RecognitionVo, ToggleLikeVo } from "./recognition.vo";
 
 const DEFAULT_PAGE = 1;
 const DEFAULT_PAGE_SIZE = 20;
@@ -168,13 +162,6 @@ export class RecognitionController {
   async toggleLike(@Param("id", ParseIntPipe) id: number, @CurrentUser() user: AuthPrincipal) {
     const liked = await this.service.toggleLike(id, user.userId);
     return ok({ liked });
-  }
-
-  @Get("level")
-  @ApiOperation({ summary: "查询用户认可等级" })
-  @ApiOkResponse({ description: "认可等级", type: RecognitionLevelVo })
-  async getLevel(@CurrentUser() user: AuthPrincipal) {
-    return ok(await this.service.getLevel(user.userId));
   }
 
   private toResponse(item: RecognitionItem) {

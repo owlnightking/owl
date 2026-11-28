@@ -103,6 +103,26 @@ export const APP_ROUTES: AppRoutesConfig[] = [
         ],
       },
       {
+        name: "人才中心",
+        type: "menu",
+        children: [
+          {
+            code: "talent:promotion:read",
+            name: "人员晋升",
+            type: "page",
+            path: "/talent/promotions",
+            children: [{ code: "talent:promotion:approve", name: "审批与答辩", type: "button" }],
+          },
+          {
+            code: "talent:employee:read",
+            name: "员工档案",
+            type: "page",
+            path: "/talent/employees",
+            children: [{ code: "talent:employee:grant", name: "发放经验", type: "button" }],
+          },
+        ],
+      },
+      {
         name: "系统管理",
         type: "menu",
         children: [

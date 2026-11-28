@@ -74,14 +74,3 @@ export class ToggleLikeVo {
   @ApiProperty({ description: "点赞后的状态", example: true })
   liked!: boolean;
 }
-
-export class RecognitionLevelVo {
-  @ApiProperty({ description: "等级", example: 3 })
-  level!: number;
-
-  @ApiProperty({ description: "当前经验值", example: 1500 })
-  exp!: number;
-
-  @ApiProperty({ description: "升级所需经验值", example: 3000 })
-  nextLevelExp!: number;
-}

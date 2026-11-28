@@ -8,8 +8,8 @@
 
 - 实施顺序（ADR 013，唯一排期事实源 `docs/implementation-plan.md`）：**P1 系统基座 → P2 人才中心 → P3 财务一期 → P4 业务链路跑通**；SaaS 后置。
 - 当前目标：**P1-1 权限码表统一 + 角色授权**（实施中）。P1 其余批次：组织同步修正、登录兜底、审批记录同步、编号/导出/字典/审计小件。
-- 已完成历史基线：Phase 0 工程护栏与 CI/CD；Phase 1 飞书 OAuth + JWT 双 token；S0 支撑域底座（Prisma 单例 / system-config / permission / notification / file / 二级菜单 / mock 登录）；S1 认可中心闭环（Badge/Recognition/Coin/Stamina/Product/Exchange）；B1 付费知识 md 文档库；M0-v1 产品线骨架（IPD 五期 + SPU/SKU + GTM/ISC/VOC + 汇率）。
-- P2 人才中心 / P3 财务一期 / P4 业务链路：未开始，范围见 implementation-plan。
+- 已完成历史基线：Phase 0 工程护栏与 CI/CD；Phase 1 飞书 OAuth + JWT 双 token；S0 支撑域底座（Prisma 单例 / system-config / permission / notification / file / 二级菜单 / mock 登录）；S1 认可中心闭环（Badge/Recognition/Coin/Stamina/Product/Exchange）；B1 付费知识 md 文档库；M0-v1 产品线骨架（IPD 五期 + SPU/SKU + GTM/ISC/VOC + 汇率）；T1 晋升与职级经验（人才中心 P2-0，提前实施，ADR 015）。
+- P2 人才中心：**晋升与职级经验（P2-0）已完成**（人才中心菜单 / 人员晋升 / 员工档案 / 两端个人中心），其余批次未开始；P3 财务一期 / P4 业务链路：未开始，范围见 implementation-plan。
 - 部署：K3s 已部署；mobile-web（飞书 OAuth，k8s NodePort 9263）已上线但页面全 mock。
 - CI/CD：CD 为 main push 触发（paths 命中 package.json + 版本门禁），`v*` tag 仅作版本标记。
 
@@ -31,6 +31,7 @@
 - [ ] **P1-5** 统一单据编号、Excel 导出、业务字典、越权与导出审计未建
 - [ ] 数据范围（本人/本部门/下级/全部）按口径暂不做；「我的」接口仍需按当前用户过滤
 - [ ] 单测覆盖低：user/role/permission/system-config/notification/file 缺少成功 + 失败路径
+- [ ] **P2-0** 存量用户职级默认 `G1`、经验为 0：需 HR 在员工档案页做首次年度发放；试用期人员职级要手工改（飞书职级同步属 P1-2，尚未接）
 - [ ] cron-service 任务中心未建（同步任务 / 审批轮询 / 失败告警待挂靠）
 - [ ] `project` 模块空壳：P4 并入 `ipd`，届时删除模块壳
 
@@ -73,6 +74,7 @@
 | role          | 1   | 1   | 1     | 2    | ✅ 完整 |
 | system-config | 1   | 1   | 1     | 2    | ✅ 完整 |
 | system-log    | 1   | 1   | 1     | 2    | ✅ 完整 |
+| talent        | 2   | 2   | 2     | 3    | ✅ 完整 |
 | usage-stats   | 1   | 2   | 1     | 2    | ✅ 完整 |
 | user          | 1   | 1   | 1     | 2    | ✅ 完整 |
 | user-group    | 1   | 1   | 1     | 2    | ✅ 完整 |
@@ -107,59 +109,61 @@
 
 <!-- AUTO-MODELS-BEGIN -->
 
-| 模型              | 说明 |
-| ----------------- | ---- |
-| User              |      |
-| Department        |      |
-| SyncLog           |      |
-| Role              |      |
-| UserGroup         |      |
-| UserGroupMember   |      |
-| RoleGroup         |      |
-| Permission        |      |
-| RolePermission    |      |
-| AuthSession       |      |
-| AuditLog          |      |
-| UsageEvent        |      |
-| Notification      |      |
-| File              |      |
-| SystemConfig      |      |
-| FieldConfig       |      |
-| McpTool           |      |
-| McpSession        |      |
-| McpToolLog        |      |
-| SchedulerConfig   |      |
-| SchedulerRun      |      |
-| Badge             |      |
-| Recognition       |      |
-| RecognitionLike   |      |
-| CoinAccount       |      |
-| CoinTransaction   |      |
-| StaminaAccount    |      |
-| Product           |      |
-| ExchangeOrder     |      |
-| MdDoc             |      |
-| MdDocCollaborator |      |
-| MdDocImage        |      |
-| SystemLog         |      |
-| ProductLine       |      |
-| Spu               |      |
-| Sku               |      |
-| IpdResearch       |      |
-| DesignTask        |      |
-| PrototypeReview   |      |
-| InvestDecision    |      |
-| RoiReview         |      |
-| GtmCampaign       |      |
-| Kol               |      |
-| CommunityFeedback |      |
-| PresaleBatch      |      |
-| Supplier          |      |
-| SupplierQuote     |      |
-| ProductionBatch   |      |
-| ShipmentOrder     |      |
-| VocTicket         |      |
-| ExchangeRate      |      |
+| 模型                 | 说明 |
+| -------------------- | ---- |
+| User                 |      |
+| Department           |      |
+| SyncLog              |      |
+| Role                 |      |
+| UserGroup            |      |
+| UserGroupMember      |      |
+| RoleGroup            |      |
+| Permission           |      |
+| RolePermission       |      |
+| AuthSession          |      |
+| AuditLog             |      |
+| UsageEvent           |      |
+| Notification         |      |
+| File                 |      |
+| SystemConfig         |      |
+| FieldConfig          |      |
+| McpTool              |      |
+| McpSession           |      |
+| McpToolLog           |      |
+| SchedulerConfig      |      |
+| SchedulerRun         |      |
+| Badge                |      |
+| Recognition          |      |
+| RecognitionLike      |      |
+| CoinAccount          |      |
+| CoinTransaction      |      |
+| StaminaAccount       |      |
+| Product              |      |
+| ExchangeOrder        |      |
+| PromotionApplication |      |
+| EmployeeExpGrant     |      |
+| MdDoc                |      |
+| MdDocCollaborator    |      |
+| MdDocImage           |      |
+| SystemLog            |      |
+| ProductLine          |      |
+| Spu                  |      |
+| Sku                  |      |
+| IpdResearch          |      |
+| DesignTask           |      |
+| PrototypeReview      |      |
+| InvestDecision       |      |
+| RoiReview            |      |
+| GtmCampaign          |      |
+| Kol                  |      |
+| CommunityFeedback    |      |
+| PresaleBatch         |      |
+| Supplier             |      |
+| SupplierQuote        |      |
+| ProductionBatch      |      |
+| ShipmentOrder        |      |
+| VocTicket            |      |
+| ExchangeRate         |      |
 
 <!-- AUTO-MODELS-END -->
 
@@ -191,6 +195,7 @@
 | 20261111000000_add_user_group_and_permission_tree    |      |
 | 20261112000000_add_user_employee_no                  |      |
 | 20261120000000_add_usage_event                       |      |
+| 20261128000000_add_talent_promotion                  |      |
 
 <!-- AUTO-MIGRATIONS-END -->
 
@@ -200,10 +205,10 @@
 
 | 目录                | spec 数量 |
 | ------------------- | --------- |
-| apps/api-service    | 8         |
+| apps/api-service    | 10        |
 | apps/cron-service   | 2         |
 | packages/permission | 1         |
-| **合计**            | **11**    |
+| **合计**            | **13**    |
 
 <!-- AUTO-TESTS-END -->
 
@@ -291,7 +296,6 @@
 | recognition   | Get    | /api/recognition/exchange/pending-count                       |
 | recognition   | Get    | /api/recognition/exchange/stamina                             |
 | recognition   | Get    | /api/recognition/feed                                         |
-| recognition   | Get    | /api/recognition/level                                        |
 | recognition   | Get    | /api/recognition/pending-count                                |
 | recognition   | Get    | /api/recognition/products                                     |
 | recognition   | Get    | /api/recognition/products/:id                                 |
@@ -300,6 +304,11 @@
 | role          | Get    | /api/roles/options                                            |
 | system-config | Get    | /api/system-config/:id                                        |
 | system-log    | Get    | /api/system-logs                                              |
+| talent        | Get    | /api/talent/employees                                         |
+| talent        | Get    | /api/talent/grades                                            |
+| talent        | Get    | /api/talent/my-grade                                          |
+| talent        | Get    | /api/talent/promotions                                        |
+| talent        | Get    | /api/talent/promotions/:id                                    |
 | usage-stats   | Get    | /api/usage-stats/overview                                     |
 | user          | Get    | /api/users                                                    |
 | user          | Get    | /api/users/groups                                             |
@@ -339,6 +348,8 @@
 | recognition   | Post   | /api/recognition/exchange/orders                              |
 | recognition   | Post   | /api/recognition/products                                     |
 | role          | Post   | /api/roles                                                    |
+| talent        | Post   | /api/talent/employees/:id/grant-exp                           |
+| talent        | Post   | /api/talent/promotions                                        |
 | usage-stats   | Post   | /api/usage-events                                             |
 | user-group    | Post   | /api/user-groups                                              |
 | voc           | Post   | /api/voc/tickets                                              |
@@ -378,6 +389,8 @@
 | role          | Put    | /api/roles/:id                                                |
 | role          | Put    | /api/roles/:id/groups                                         |
 | system-config | Put    | /api/system-config/:id                                        |
+| talent        | Put    | /api/talent/promotions/:id/approve                            |
+| talent        | Put    | /api/talent/promotions/:id/defense                            |
 | user          | Put    | /api/users/:id/status                                         |
 | user-group    | Put    | /api/user-groups/:id                                          |
 | user-group    | Put    | /api/user-groups/:id/members                                  |

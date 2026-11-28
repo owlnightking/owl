@@ -12,6 +12,8 @@ import {
   IconMenuUnfold,
   IconBook,
   IconApps,
+  IconUserGroup,
+  IconUser,
 } from "@arco-design/web-react/icon";
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import { useState, useEffect, useMemo } from "react";
@@ -32,6 +34,7 @@ export const ADMIN_SIDER_ITEMS: SiderItem[] = [
   { key: "/home", label: "概览", icon: <IconHome /> },
   // 设计样张：新增列表页的模板，内置示例数据（见 docs/frontend-rules.md 第五节）
   { key: "/sample-list", label: "样板页", icon: <IconApps /> },
+  { key: "/profile", label: "个人中心", icon: <IconUser /> },
   {
     key: "docs",
     label: "文档中心",
@@ -47,6 +50,15 @@ export const ADMIN_SIDER_ITEMS: SiderItem[] = [
       { key: "/recognition/list", label: "认可管理", permission: "recognition:recognition:read" },
       { key: "/recognition/products", label: "商品管理", permission: "recognition:product:read" },
       { key: "/recognition/exchange", label: "兑换单管理", permission: "recognition:exchange:read" },
+    ],
+  },
+  {
+    key: "talent",
+    label: "人才中心",
+    icon: <IconUserGroup />,
+    children: [
+      { key: "/talent/promotions", label: "人员晋升", permission: "talent:promotion:read" },
+      { key: "/talent/employees", label: "员工档案", permission: "talent:employee:read" },
     ],
   },
   {

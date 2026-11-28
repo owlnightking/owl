@@ -26,6 +26,7 @@ import { GtmModule } from "./modules/gtm/gtm.module";
 import { IscModule } from "./modules/isc/isc.module";
 import { VocModule } from "./modules/voc/voc.module";
 import { UsageStatsModule } from "./modules/usage-stats/usage-stats.module";
+import { TalentModule } from "./modules/talent/talent.module";
 
 @Module({
   imports: [
@@ -55,6 +56,7 @@ import { UsageStatsModule } from "./modules/usage-stats/usage-stats.module";
     IscModule,
     VocModule,
     UsageStatsModule,
+    TalentModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_FILTER, useClass: ApiExceptionFilter }],

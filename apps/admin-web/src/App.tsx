@@ -20,6 +20,9 @@ import { MdDocEditorPage } from "./pages/MdDocEditorPage";
 import { MdDocPreviewPage } from "./pages/MdDocPreviewPage";
 import { SampleListPage } from "./pages/SampleListPage";
 import { ExchangeRatesPage } from "./pages/ExchangeRatesPage";
+import { PromotionsPage } from "./pages/PromotionsPage";
+import { EmployeesPage } from "./pages/EmployeesPage";
+import { ProfilePage } from "./pages/ProfilePage";
 
 function AppRoutes() {
   return (
@@ -115,11 +118,28 @@ function AppRoutes() {
             <Route path="/md-docs/:id/preview" element={<MdDocPreviewPage />} />
           </Route>
           <Route path="/sample-list" element={<SampleListPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
           <Route
             path="/system/exchange-rates"
             element={
               <RequirePermission permission="exchange-rate:rate:read">
                 <ExchangeRatesPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/talent/promotions"
+            element={
+              <RequirePermission permission="talent:promotion:read">
+                <PromotionsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/talent/employees"
+            element={
+              <RequirePermission permission="talent:employee:read">
+                <EmployeesPage />
               </RequirePermission>
             }
           />

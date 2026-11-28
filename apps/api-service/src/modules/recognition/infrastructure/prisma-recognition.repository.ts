@@ -185,25 +185,4 @@ export class PrismaRecognitionRepository implements RecognitionRepositoryPort {
   async countPending(): Promise<number> {
     return this.prisma.recognition.count({ where: { status: "pending", deletedAt: null } });
   }
-
-  async getUserCreatedAt(userId: number): Promise<Date | null> {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId, deletedAt: null },
-      select: { createdAt: true },
-    });
-    return user?.createdAt ?? null;
-  }
-
-  async getRecognitionExp(userId: number): Promise<number> {
-    const account = await this.prisma.coinAccount.findUnique({
-      where: { userId, deletedAt: null },
-      select: { id: true },
-    });
-    if (!account) return 0;
-    const result = await this.prisma.coinTransaction.aggregate({
-      where: { accountId: account.id, source: "recognition", deletedAt: null },
-      _sum: { amount: true },
-    });
-    return result._sum?.amount ?? 0;
-  }
 }
