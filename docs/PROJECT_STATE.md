@@ -199,6 +199,7 @@
 | 20261120000000_add_usage_event                       |      |
 | 20261128000000_add_talent_promotion                  |      |
 | 20261201000000_add_announcement                      |      |
+| 20261202000000_lowercase_scheduler_run_status        |      |
 
 <!-- AUTO-MIGRATIONS-END -->
 

@@ -1,16 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import {
-  Avatar,
-  Button,
-  Card,
-  DatePicker,
-  Empty,
-  Grid,
-  Select,
-  Spin,
-  Statistic,
-  Tooltip,
-} from "@arco-design/web-react";
+import { Button, Card, DatePicker, Empty, Grid, Select, Spin, Statistic, Tooltip } from "@arco-design/web-react";
 import { IconRefresh } from "@arco-design/web-react/icon";
 import {
   Legend,
@@ -23,6 +12,7 @@ import {
   CartesianGrid,
   BarChart,
   Bar,
+  type YAxisTickContentProps,
 } from "recharts";
 import colors from "tailwindcss/colors";
 import { USAGE_APPS, type UsageOverviewResult } from "@owl/shared";
@@ -34,6 +24,71 @@ const { Row, Col } = Grid;
 const RANGE_PLACEHOLDER = ["开始日期", "结束日期"];
 
 const APP_LABELS: Record<string, string> = Object.fromEntries(USAGE_APPS.map((item) => [item.app, item.label]));
+
+// 横柱图轴标签（头像 + 人名）占位尺寸与行高
+const USER_TICK_LABEL_WIDTH = 150;
+const DWELL_TICK_LABEL_WIDTH = 190;
+const USAGE_TICK_ROW_HEIGHT = 30;
+const USAGE_BAR_SIZE = 14;
+const CHART_TICK_FONT_SIZE = 11;
+
+interface UsageAxisRow {
+  name: string;
+  avatar72: string | null;
+  page?: string;
+  /** 悬浮补充信息（如累计停留） */
+  hint?: string;
+}
+
+/**
+ * 横柱图 Y 轴刻度：圆形飞书头像 + 人名（停留榜附页面名），贴住轴线左对齐成列。
+ * 用原生 SVG 元素渲染，避免 foreignObject 的 HTML 命名空间类型问题。
+ */
+function renderUsageAxisTick(rows: Map<string, UsageAxisRow>, labelWidth: number, idPrefix: string) {
+  return function UsageAxisTick(props: YAxisTickContentProps) {
+    const row = rows.get(String(props.payload.value));
+    if (!row) return null;
+    const x = Number(props.x);
+    const y = Number(props.y);
+    const left = x - labelWidth;
+    const clipId = `${idPrefix}-avatar-${props.index}`;
+    return (
+      <g>
+        <defs>
+          <clipPath id={clipId} clipPathUnits="objectBoundingBox">
+            <circle cx="0.5" cy="0.5" r="0.5" />
+          </clipPath>
+        </defs>
+        {row.avatar72 ? (
+          <image
+            href={row.avatar72}
+            x={left}
+            y={y - 11}
+            width={22}
+            height={22}
+            preserveAspectRatio="xMidYMid slice"
+            clipPath={`url(#${clipId})`}
+          />
+        ) : (
+          <g>
+            <circle cx={left + 11} cy={y} r={11} className="fill-gray-200" />
+            <text x={left + 11} y={y + 4} textAnchor="middle" className="fill-gray-500 text-xs">
+              {row.name.charAt(0)}
+            </text>
+          </g>
+        )}
+        <text x={left + 28} y={y + 4} className="fill-gray-700 text-xs">
+          {row.name}
+          {row.page ? (
+            <tspan className="fill-gray-400" dx="6">
+              {row.page}
+            </tspan>
+          ) : null}
+        </text>
+      </g>
+    );
+  };
+}
 
 interface UsageFilters {
   app?: string;
@@ -139,6 +194,24 @@ export function UsageStats() {
   const topUsers = data?.topUsers ?? [];
   const topDwell = data?.topDwell ?? [];
   const summary = data?.summary;
+
+  const userRowMap = new Map<string, UsageAxisRow>(
+    topUsers.map((user) => [
+      String(user.userId),
+      { name: user.name, avatar72: user.avatar72, hint: `停留 ${formatDuration(user.durationMs)}` },
+    ])
+  );
+  const userBarData = topUsers.map((user) => ({ key: String(user.userId), value: user.pageviews }));
+  const dwellRowMap = new Map<string, UsageAxisRow>(
+    topDwell.map((item) => [
+      `${item.userId}|${item.page}`,
+      { name: item.name, avatar72: item.avatar72, page: item.page },
+    ])
+  );
+  const dwellBarData = topDwell.map((item) => ({
+    key: `${item.userId}|${item.page}`,
+    value: item.durationMs,
+  }));
 
   return (
     <div className="flex flex-col gap-4">
@@ -309,20 +382,36 @@ export function UsageStats() {
                       <Empty description="所选范围内暂无使用记录" />
                     </div>
                   ) : (
-                    <div className="flex flex-col gap-2">
-                      {topUsers.map((user, index) => (
-                        <div key={user.userId} className="flex items-center gap-3">
-                          <span className="w-5 shrink-0 text-right text-xs text-gray-400">{index + 1}</span>
-                          <Avatar size={28} shape="circle">
-                            {user.avatar72 ? <img src={user.avatar72} alt={user.name} /> : user.name.charAt(0)}
-                          </Avatar>
-                          <span className="min-w-0 flex-1 truncate text-sm text-gray-700">{user.name}</span>
-                          <span className="shrink-0 text-xs text-gray-500">
-                            {user.pageviews} 次 · 停留 {formatDuration(user.durationMs)}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
+                    <ResponsiveContainer width="100%" height={topUsers.length * USAGE_TICK_ROW_HEIGHT + 48}>
+                      <BarChart data={userBarData} layout="vertical" margin={{ top: 8, right: 56, bottom: 8, left: 0 }}>
+                        <CartesianGrid strokeDasharray="3 3" />
+                        <XAxis type="number" allowDecimals={false} tick={{ fontSize: CHART_TICK_FONT_SIZE }} />
+                        <YAxis
+                          type="category"
+                          dataKey="key"
+                          width={USER_TICK_LABEL_WIDTH}
+                          tickLine={false}
+                          tick={renderUsageAxisTick(userRowMap, USER_TICK_LABEL_WIDTH, "usage-u")}
+                        />
+                        <ChartTooltip
+                          labelFormatter={(label: unknown) => {
+                            const row = userRowMap.get(String(label));
+                            if (!row) return String(label);
+                            return row.hint ? `${row.name}（${row.hint}）` : row.name;
+                          }}
+                        />
+                        <Bar
+                          dataKey="value"
+                          name="访问次数"
+                          fill={colors.blue[500]}
+                          barSize={USAGE_BAR_SIZE}
+                          label={{
+                            position: "right",
+                            formatter: (value: unknown) => `${Number(value)} 次`,
+                          }}
+                        />
+                      </BarChart>
+                    </ResponsiveContainer>
                   )}
                 </Card>
               </Col>
@@ -333,23 +422,44 @@ export function UsageStats() {
                       <Empty description="所选范围内暂无停留记录" />
                     </div>
                   ) : (
-                    <div className="flex flex-col gap-2">
-                      {topDwell.map((item, index) => (
-                        <div key={`${item.userId}-${item.page}`} className="flex items-center gap-3">
-                          <span className="w-5 shrink-0 text-right text-xs text-gray-400">{index + 1}</span>
-                          <Avatar size={28} shape="circle">
-                            {item.avatar72 ? <img src={item.avatar72} alt={item.name} /> : item.name.charAt(0)}
-                          </Avatar>
-                          <span className="min-w-0 flex-1 truncate text-sm text-gray-700">
-                            {item.name}
-                            <span className="ml-2 text-xs text-gray-400">{item.page}</span>
-                          </span>
-                          <span className="shrink-0 text-xs font-medium text-blue-600">
-                            {formatDuration(item.durationMs)}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
+                    <ResponsiveContainer width="100%" height={topDwell.length * USAGE_TICK_ROW_HEIGHT + 48}>
+                      <BarChart
+                        data={dwellBarData}
+                        layout="vertical"
+                        margin={{ top: 8, right: 64, bottom: 8, left: 0 }}
+                      >
+                        <CartesianGrid strokeDasharray="3 3" />
+                        <XAxis
+                          type="number"
+                          allowDecimals={false}
+                          tick={{ fontSize: CHART_TICK_FONT_SIZE }}
+                          tickFormatter={(value: unknown) => formatDuration(Number(value))}
+                        />
+                        <YAxis
+                          type="category"
+                          dataKey="key"
+                          width={DWELL_TICK_LABEL_WIDTH}
+                          tickLine={false}
+                          tick={renderUsageAxisTick(dwellRowMap, DWELL_TICK_LABEL_WIDTH, "usage-d")}
+                        />
+                        <ChartTooltip
+                          labelFormatter={(label: unknown) => {
+                            const row = dwellRowMap.get(String(label));
+                            return row ? `${row.name} · ${row.page ?? ""}` : String(label);
+                          }}
+                        />
+                        <Bar
+                          dataKey="value"
+                          name="停留时长"
+                          fill={colors.green[500]}
+                          barSize={USAGE_BAR_SIZE}
+                          label={{
+                            position: "right",
+                            formatter: (value: unknown) => formatDuration(Number(value)),
+                          }}
+                        />
+                      </BarChart>
+                    </ResponsiveContainer>
                   )}
                 </Card>
               </Col>
