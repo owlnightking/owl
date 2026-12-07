@@ -28,7 +28,8 @@ export class PrismaGradeRepository implements GradeRepositoryPort {
       this.prisma.user.findMany({
         where,
         include: { department: { select: { name: true } } },
-        orderBy: { id: "asc" },
+        // 工号从大到小；无工号沉底，同工号按 id 倒序保证分页稳定
+        orderBy: [{ employeeNo: { sort: "desc", nulls: "last" } }, { id: "desc" }],
         skip: (query.page - 1) * query.pageSize,
         take: query.pageSize,
       }),
