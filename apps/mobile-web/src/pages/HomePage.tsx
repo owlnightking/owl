@@ -136,7 +136,8 @@ export function HomePage() {
         </div>
 
         <div className="flex flex-1 flex-col gap-3 min-h-0 overflow-hidden">
-          <div className="flex flex-col rounded-xl bg-white p-4 shadow-sm h-[200px] min-h-0 shrink-0">
+          {/* 高度按默认展示 5 条消息计算：列表区 5×55（审批类最高）+ 4×8 间距 = 307，加头部 32 与卡片内边距 32 */}
+          <div className="flex flex-col rounded-xl bg-white p-4 shadow-sm h-[371px] min-h-0 shrink-0">
             <div className="mb-3 flex items-center justify-between flex-shrink-0">
               <h3 className="text-sm font-medium text-gray-700">消息通知</h3>
               <button className="flex items-center gap-0.5 text-xs text-blue-500" onClick={() => navigate("/message")}>
