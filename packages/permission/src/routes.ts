@@ -49,6 +49,87 @@ export const APP_ROUTES: AppRoutesConfig[] = [
       { code: "admin:home:view", name: "首页", type: "page", path: "/home" },
       { code: "admin:sample-list:view", name: "样板页", type: "page", path: "/sample-list" },
       {
+        name: "系统管理",
+        type: "menu",
+        children: [
+          {
+            code: "system:user:read",
+            name: "用户管理",
+            type: "page",
+            path: "/users",
+            children: [
+              { code: "system:user:write", name: "启停用用户", type: "button" },
+              { code: "system:user:create", name: "新增用户", type: "button" },
+              { code: "system:user:update", name: "编辑用户", type: "button" },
+              { code: "system:user:delete", name: "删除用户", type: "button" },
+            ],
+          },
+          {
+            code: "system:permission:read",
+            name: "权限配置",
+            type: "page",
+            path: "/permissions",
+            children: [
+              {
+                code: "system:user-group:read",
+                name: "用户组",
+                type: "tab",
+                children: [
+                  { code: "system:user-group:create", name: "新增用户组", type: "button" },
+                  { code: "system:user-group:update", name: "编辑用户组", type: "button" },
+                  { code: "system:user-group:delete", name: "删除用户组", type: "button" },
+                  { code: "system:user-group:member", name: "管理组成员", type: "button" },
+                ],
+              },
+              {
+                code: "system:role:read",
+                name: "配置",
+                type: "tab",
+                children: [
+                  { code: "system:role:create", name: "新增角色", type: "button" },
+                  { code: "system:role:update", name: "编辑角色", type: "button" },
+                  { code: "system:role:delete", name: "删除角色", type: "button" },
+                  { code: "system:role:grant", name: "配置角色权限", type: "button" },
+                  { code: "system:permission:create", name: "新增权限节点", type: "button" },
+                  { code: "system:permission:update", name: "编辑权限节点", type: "button" },
+                  { code: "system:permission:delete", name: "删除权限节点", type: "button" },
+                  { code: "system:permission:sync", name: "同步权限树", type: "button" },
+                ],
+              },
+            ],
+          },
+          {
+            code: "system:field:read",
+            name: "字段配置",
+            type: "page",
+            path: "/field-config",
+            children: [{ code: "system:field:write", name: "编辑字段配置", type: "button" }],
+          },
+          {
+            code: "exchange-rate:rate:read",
+            name: "汇率管理",
+            type: "page",
+            path: "/system/exchange-rates",
+            children: [{ code: "exchange-rate:rate:write", name: "维护汇率", type: "button" }],
+          },
+        ],
+      },
+      {
+        name: "日志中心",
+        type: "menu",
+        children: [
+          { code: "system:audit:read", name: "操作日志", type: "page", path: "/audit-logs" },
+          { code: "system:log:read", name: "系统日志", type: "page", path: "/system-logs" },
+        ],
+      },
+    ],
+  },
+  {
+    app: "mid",
+    name: "业务中台",
+    icon: "IconApps",
+    nodes: [
+      {
         name: "文档中心",
         type: "menu",
         children: [
@@ -132,80 +213,6 @@ export const APP_ROUTES: AppRoutesConfig[] = [
               { code: "talent:announcement:delete", name: "删除公告", type: "button" },
             ],
           },
-        ],
-      },
-      {
-        name: "系统管理",
-        type: "menu",
-        children: [
-          {
-            code: "system:user:read",
-            name: "用户管理",
-            type: "page",
-            path: "/users",
-            children: [
-              { code: "system:user:write", name: "启停用用户", type: "button" },
-              { code: "system:user:create", name: "新增用户", type: "button" },
-              { code: "system:user:update", name: "编辑用户", type: "button" },
-              { code: "system:user:delete", name: "删除用户", type: "button" },
-            ],
-          },
-          {
-            code: "system:permission:read",
-            name: "权限配置",
-            type: "page",
-            path: "/permissions",
-            children: [
-              {
-                code: "system:user-group:read",
-                name: "用户组",
-                type: "tab",
-                children: [
-                  { code: "system:user-group:create", name: "新增用户组", type: "button" },
-                  { code: "system:user-group:update", name: "编辑用户组", type: "button" },
-                  { code: "system:user-group:delete", name: "删除用户组", type: "button" },
-                  { code: "system:user-group:member", name: "管理组成员", type: "button" },
-                ],
-              },
-              {
-                code: "system:role:read",
-                name: "配置",
-                type: "tab",
-                children: [
-                  { code: "system:role:create", name: "新增角色", type: "button" },
-                  { code: "system:role:update", name: "编辑角色", type: "button" },
-                  { code: "system:role:delete", name: "删除角色", type: "button" },
-                  { code: "system:role:grant", name: "配置角色权限", type: "button" },
-                  { code: "system:permission:create", name: "新增权限节点", type: "button" },
-                  { code: "system:permission:update", name: "编辑权限节点", type: "button" },
-                  { code: "system:permission:delete", name: "删除权限节点", type: "button" },
-                  { code: "system:permission:sync", name: "同步权限树", type: "button" },
-                ],
-              },
-            ],
-          },
-          {
-            code: "system:field:read",
-            name: "字段配置",
-            type: "page",
-            path: "/field-config",
-            children: [{ code: "system:field:write", name: "编辑字段配置", type: "button" }],
-          },
-          {
-            code: "exchange-rate:rate:read",
-            name: "汇率管理",
-            type: "page",
-            path: "/system/exchange-rates",
-            children: [{ code: "exchange-rate:rate:write", name: "维护汇率", type: "button" }],
-          },
-        ],
-      },
-      {
-        name: "日志中心",
-        type: "menu",
-        children: [
-          { code: "system:audit:read", name: "操作日志", type: "page", path: "/audit-logs" },
-          { code: "system:log:read", name: "系统日志", type: "page", path: "/system-logs" },
         ],
       },
     ],

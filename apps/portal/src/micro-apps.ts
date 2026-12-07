@@ -16,6 +16,13 @@ const MICRO_APPS = [
     container: "#subapp-container",
     activeRule: "/admin",
   },
+  // 业务中台：复用 admin-web 产物，basename=/mid，只挂文档/认可/人才三中心
+  {
+    name: "mid",
+    entry: getEntry("admin", 5274, "/admin/"),
+    container: "#subapp-container",
+    activeRule: "/mid",
+  },
   {
     name: "owl",
     entry: getEntry("owl", 5273, "/owl/"),

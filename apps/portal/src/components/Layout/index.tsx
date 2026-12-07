@@ -15,6 +15,7 @@ import {
   IconSettings,
   IconDesktop,
   IconClockCircle,
+  IconApps,
 } from "@arco-design/web-react/icon";
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import { useState, useEffect, useMemo } from "react";
@@ -33,6 +34,7 @@ export interface AppModule {
 
 export const APP_MODULES: AppModule[] = [
   { key: "owl", name: "业务前台", path: "/owl", icon: <IconDesktop /> },
+  { key: "mid", name: "业务中台", path: "/mid", icon: <IconApps /> },
   { key: "cron", name: "定时任务", path: "/cron", icon: <IconClockCircle /> },
   { key: "admin", name: "管理后台", path: "/admin", icon: <IconSettings /> },
 ];

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { useAuthStore } from "../store/auth";
 
 interface Props {
-  app: "admin" | "owl" | "cron";
+  app: "admin" | "owl" | "cron" | "mid";
   children: ReactNode;
 }
 

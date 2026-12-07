@@ -34,6 +34,14 @@ function App() {
             }
           />
           <Route
+            path="/mid/*"
+            element={
+              <RequireAppAccess app="mid">
+                <MicroAppContainer />
+              </RequireAppAccess>
+            }
+          />
+          <Route
             path="/owl/*"
             element={
               <RequireAppAccess app="owl">
