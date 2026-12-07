@@ -9,6 +9,8 @@ export interface AnnouncementItem {
   publishedAt: Date | null;
   createdBy: number;
   createdByName: string | null;
+  /** 创建人飞书头像（取用户头像的列表尺寸档位，供列表小尺寸头像展示） */
+  createdByAvatarUrl: string | null;
   createdAt: Date;
   updatedAt: Date;
 }

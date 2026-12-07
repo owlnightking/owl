@@ -26,6 +26,9 @@ export class AnnouncementVo {
   @ApiProperty({ description: "创建人姓名", nullable: true, example: "张三" })
   createdByName!: string | null;
 
+  @ApiProperty({ description: "创建人飞书头像", nullable: true, example: "https://example.com/avatar.png" })
+  createdByAvatarUrl!: string | null;
+
   @ApiProperty({ description: "创建时间", example: "2026-12-01T10:00:00.000Z" })
   createdAt!: string;
 

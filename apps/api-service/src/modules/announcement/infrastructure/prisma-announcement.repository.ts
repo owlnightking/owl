@@ -50,10 +50,10 @@ interface RawAnnouncement {
   createdBy: number;
   createdAt: Date;
   updatedAt: Date;
-  creator: { name: string } | null;
+  creator: { name: string; avatar240: string | null } | null;
 }
 
-const INCLUDE_CREATOR = { creator: { select: { name: true } } } as const;
+const INCLUDE_CREATOR = { creator: { select: { name: true, avatar240: true } } } as const;
 
 @Injectable()
 export class PrismaAnnouncementRepository implements AnnouncementRepositoryPort {
@@ -69,6 +69,7 @@ export class PrismaAnnouncementRepository implements AnnouncementRepositoryPort 
       publishedAt: raw.publishedAt,
       createdBy: raw.createdBy,
       createdByName: raw.creator?.name ?? null,
+      createdByAvatarUrl: raw.creator?.avatar240 ?? null,
       createdAt: raw.createdAt,
       updatedAt: raw.updatedAt,
     };

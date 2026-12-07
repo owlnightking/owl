@@ -203,6 +203,7 @@ function toResponse(item: AnnouncementItem) {
     publishedAt: item.publishedAt?.toISOString() ?? null,
     createdBy: item.createdBy,
     createdByName: item.createdByName,
+    createdByAvatarUrl: item.createdByAvatarUrl,
     createdAt: item.createdAt.toISOString(),
     updatedAt: item.updatedAt.toISOString(),
   };

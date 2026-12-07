@@ -16,6 +16,7 @@ const baseAnnouncement: AnnouncementItem = {
   publishedAt: null,
   createdBy: 9,
   createdByName: "管理员",
+  createdByAvatarUrl: "https://example.com/avatar.png",
   createdAt: new Date("2026-12-01T00:00:00Z"),
   updatedAt: new Date("2026-12-01T00:00:00Z"),
 };
