@@ -1,8 +1,10 @@
-import { Navigate, Outlet, Route, Routes } from "react-router-dom";
+import type { ReactNode } from "react";
+import { Navigate, Route, Routes } from "react-router-dom";
 import { UsageTracker } from "@owl/usage-tracker";
 import { AuthGuard } from "./components/AuthGuard";
 import { RequirePermission } from "./components/RequirePermission";
-import { Layout, ADMIN_SIDER_ITEMS } from "./components/Layout";
+import { Layout, ADMIN_SIDER_ITEMS, MID_SIDER_ITEMS, type SiderItem } from "./components/Layout";
+import { ShellProvider, useShell } from "./components/ShellContext";
 import { USAGE_ROUTES } from "./usage/routes";
 import { HomePage } from "./pages/HomePage";
 import { UsersPage } from "./pages/UsersPage";
@@ -26,149 +28,98 @@ import { AnnouncementsPage } from "./pages/AnnouncementsPage";
 import { AnnouncementEditorPage } from "./pages/AnnouncementEditorPage";
 import { AnnouncementPreviewPage } from "./pages/AnnouncementPreviewPage";
 
+interface GuardedRouteDef {
+  path: string;
+  permission: string;
+  element: ReactNode;
+}
+
+/** 业务中台（basename=/mid）：文档 / 认可 / 人才 */
+const MID_ROUTE_DEFS: GuardedRouteDef[] = [
+  { path: "/md-docs", permission: "md-doc:md-doc:read", element: <MdDocsPage /> },
+  { path: "/md-docs/new", permission: "md-doc:md-doc:read", element: <MdDocEditorPage /> },
+  { path: "/md-docs/:id/edit", permission: "md-doc:md-doc:read", element: <MdDocEditorPage /> },
+  { path: "/md-docs/:id/preview", permission: "md-doc:md-doc:read", element: <MdDocPreviewPage /> },
+  { path: "/recognition/badges", permission: "recognition:badge:read", element: <BadgesPage /> },
+  { path: "/recognition/list", permission: "recognition:recognition:read", element: <RecognitionsPage /> },
+  { path: "/recognition/exchange", permission: "recognition:exchange:read", element: <ExchangeOrdersPage /> },
+  { path: "/recognition/products", permission: "recognition:product:read", element: <ProductsPage /> },
+  { path: "/talent/promotions", permission: "talent:promotion:read", element: <PromotionsPage /> },
+  { path: "/talent/employees", permission: "talent:employee:read", element: <EmployeesPage /> },
+  { path: "/talent/announcements", permission: "talent:announcement:read", element: <AnnouncementsPage /> },
+  {
+    path: "/talent/announcements/new",
+    permission: "talent:announcement:read",
+    element: <AnnouncementEditorPage />,
+  },
+  {
+    path: "/talent/announcements/:id/edit",
+    permission: "talent:announcement:read",
+    element: <AnnouncementEditorPage />,
+  },
+  {
+    path: "/talent/announcements/:id/preview",
+    permission: "talent:announcement:read",
+    element: <AnnouncementPreviewPage />,
+  },
+];
+
+/** 管理后台（basename=/admin）：概览 / 样板 / 系统 / 日志 */
+const ADMIN_ROUTE_DEFS: GuardedRouteDef[] = [
+  { path: "/users", permission: "system:user:read", element: <UsersPage /> },
+  { path: "/permissions", permission: "system:permission:read", element: <PermissionsPage /> },
+  { path: "/audit-logs", permission: "system:audit:read", element: <AuditLogsPage /> },
+  { path: "/system-logs", permission: "system:log:read", element: <SystemLogsPage /> },
+  { path: "/field-config", permission: "system:field:read", element: <FieldConfigPage /> },
+  { path: "/system/exchange-rates", permission: "exchange-rate:rate:read", element: <ExchangeRatesPage /> },
+];
+
+function renderGuardedRoutes(defs: GuardedRouteDef[]) {
+  return defs.map((def) => (
+    <Route
+      key={def.path}
+      path={def.path}
+      element={<RequirePermission permission={def.permission}>{def.element}</RequirePermission>}
+    />
+  ));
+}
+
 function AppRoutes() {
+  const { shell, homePath } = useShell();
+  const isMid = shell === "mid";
+  const siderItems: SiderItem[] = isMid ? MID_SIDER_ITEMS : ADMIN_SIDER_ITEMS;
+
   return (
     <>
       <UsageTracker app="admin-web" routes={USAGE_ROUTES} />
       <Routes>
         <Route path="/mock-login" element={<MockLoginPage />} />
-        <Route path="/" element={<Navigate to="/home" replace />} />
-        <Route element={<Layout siderItems={ADMIN_SIDER_ITEMS} />}>
-          <Route path="/home" element={<HomePage />} />
-          <Route
-            path="/users"
-            element={
-              <RequirePermission permission="system:user:read">
-                <UsersPage />
-              </RequirePermission>
-            }
-          />
-          <Route
-            path="/permissions"
-            element={
-              <RequirePermission permission="system:permission:read">
-                <PermissionsPage />
-              </RequirePermission>
-            }
-          />
-          <Route
-            path="/audit-logs"
-            element={
-              <RequirePermission permission="system:audit:read">
-                <AuditLogsPage />
-              </RequirePermission>
-            }
-          />
-          <Route
-            path="/system-logs"
-            element={
-              <RequirePermission permission="system:log:read">
-                <SystemLogsPage />
-              </RequirePermission>
-            }
-          />
-          <Route
-            path="/field-config"
-            element={
-              <RequirePermission permission="system:field:read">
-                <FieldConfigPage />
-              </RequirePermission>
-            }
-          />
-          <Route
-            path="/recognition/badges"
-            element={
-              <RequirePermission permission="recognition:badge:read">
-                <BadgesPage />
-              </RequirePermission>
-            }
-          />
-          <Route
-            path="/recognition/list"
-            element={
-              <RequirePermission permission="recognition:recognition:read">
-                <RecognitionsPage />
-              </RequirePermission>
-            }
-          />
-          <Route
-            path="/recognition/exchange"
-            element={
-              <RequirePermission permission="recognition:exchange:read">
-                <ExchangeOrdersPage />
-              </RequirePermission>
-            }
-          />
-          <Route
-            path="/recognition/products"
-            element={
-              <RequirePermission permission="recognition:product:read">
-                <ProductsPage />
-              </RequirePermission>
-            }
-          />
-          <Route
-            element={
-              <RequirePermission permission="md-doc:md-doc:read">
-                <Outlet />
-              </RequirePermission>
-            }
-          >
-            <Route path="/md-docs" element={<MdDocsPage />} />
-            <Route path="/md-docs/new" element={<MdDocEditorPage />} />
-            <Route path="/md-docs/:id/edit" element={<MdDocEditorPage />} />
-            <Route path="/md-docs/:id/preview" element={<MdDocPreviewPage />} />
-          </Route>
-          <Route path="/sample-list" element={<SampleListPage />} />
-          <Route
-            path="/system/exchange-rates"
-            element={
-              <RequirePermission permission="exchange-rate:rate:read">
-                <ExchangeRatesPage />
-              </RequirePermission>
-            }
-          />
-          <Route
-            path="/talent/promotions"
-            element={
-              <RequirePermission permission="talent:promotion:read">
-                <PromotionsPage />
-              </RequirePermission>
-            }
-          />
-          <Route
-            path="/talent/employees"
-            element={
-              <RequirePermission permission="talent:employee:read">
-                <EmployeesPage />
-              </RequirePermission>
-            }
-          />
-          <Route
-            element={
-              <RequirePermission permission="talent:announcement:read">
-                <Outlet />
-              </RequirePermission>
-            }
-          >
-            <Route path="/talent/announcements" element={<AnnouncementsPage />} />
-            <Route path="/talent/announcements/new" element={<AnnouncementEditorPage />} />
-            <Route path="/talent/announcements/:id/edit" element={<AnnouncementEditorPage />} />
-            <Route path="/talent/announcements/:id/preview" element={<AnnouncementPreviewPage />} />
-          </Route>
+        <Route element={<Layout siderItems={siderItems} fallbackSelectedKey={homePath} />}>
+          <Route path="/" element={<Navigate to={homePath} replace />} />
+          {isMid ? (
+            renderGuardedRoutes(MID_ROUTE_DEFS)
+          ) : (
+            <>
+              <Route path="/home" element={<HomePage />} />
+              <Route path="/sample-list" element={<SampleListPage />} />
+              {renderGuardedRoutes(ADMIN_ROUTE_DEFS)}
+            </>
+          )}
         </Route>
-        <Route path="*" element={<Navigate to="/home" replace />} />
+        <Route path="*" element={<Navigate to={homePath} replace />} />
       </Routes>
     </>
   );
 }
 
-function App() {
+function App({ shell }: { shell: "admin" | "mid" }) {
   // qiankun 子应用同样必须拉 /auth/me，否则权限为空、菜单/按钮无法过滤
   return (
-    <AuthGuard>
-      <AppRoutes />
-    </AuthGuard>
+    <ShellProvider shell={shell}>
+      <AuthGuard>
+        <AppRoutes />
+      </AuthGuard>
+    </ShellProvider>
   );
 }
 

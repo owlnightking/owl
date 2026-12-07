@@ -74,12 +74,14 @@ function HomePageSkeleton() {
 
 const APP_ICONS: Record<string, React.ReactNode> = {
   admin: <IconSettings className="text-[28px]" />,
+  mid: <IconApps className="text-[28px]" />,
   owl: <IconDesktop className="text-[28px]" />,
   cron: <IconClockCircle className="text-[28px]" />,
 };
 
 const APP_COLORS: Record<string, { bg: string; icon: string }> = {
   admin: { bg: "bg-blue-50", icon: "text-blue-500" },
+  mid: { bg: "bg-orange-50", icon: "text-orange-500" },
   owl: { bg: "bg-green-50", icon: "text-green-500" },
   cron: { bg: "bg-purple-50", icon: "text-purple-500" },
 };
@@ -381,7 +383,7 @@ export function HomePage() {
                   </button>
                 );
               })}
-              {Array.from({ length: 4 }).map((_, i) => (
+              {Array.from({ length: 1 }).map((_, i) => (
                 <div
                   key={`placeholder-${i}`}
                   className="h-[90px] w-[90px] rounded-xl border border-dashed border-gray-200"

@@ -34,6 +34,30 @@ export const ADMIN_SIDER_ITEMS: SiderItem[] = [
   // 设计样张：新增列表页的模板，内置示例数据（见 docs/frontend-rules.md 第五节）
   { key: "/sample-list", label: "样板页", icon: <IconApps /> },
   {
+    key: "system",
+    label: "系统管理",
+    icon: <IconSettings />,
+    children: [
+      { key: "/users", label: "用户管理", permission: "system:user:read" },
+      { key: "/permissions", label: "权限配置", permission: "system:permission:read" },
+      { key: "/field-config", label: "字段配置", permission: "system:field:read" },
+      { key: "/system/exchange-rates", label: "汇率管理", permission: "exchange-rate:rate:read" },
+    ],
+  },
+  {
+    key: "audit",
+    label: "日志中心",
+    icon: <IconSafe />,
+    children: [
+      { key: "/audit-logs", label: "操作日志", permission: "system:audit:read" },
+      { key: "/system-logs", label: "系统日志", permission: "system:log:read" },
+    ],
+  },
+];
+
+/** 业务中台侧栏：文档 / 认可 / 人才三中心（与管理后台分壳，共用 admin-web 构建） */
+export const MID_SIDER_ITEMS: SiderItem[] = [
+  {
     key: "docs",
     label: "文档中心",
     icon: <IconBook />,
@@ -60,26 +84,6 @@ export const ADMIN_SIDER_ITEMS: SiderItem[] = [
       { key: "/talent/announcements", label: "行政公告", permission: "talent:announcement:read" },
     ],
   },
-  {
-    key: "system",
-    label: "系统管理",
-    icon: <IconSettings />,
-    children: [
-      { key: "/users", label: "用户管理", permission: "system:user:read" },
-      { key: "/permissions", label: "权限配置", permission: "system:permission:read" },
-      { key: "/field-config", label: "字段配置", permission: "system:field:read" },
-      { key: "/system/exchange-rates", label: "汇率管理", permission: "exchange-rate:rate:read" },
-    ],
-  },
-  {
-    key: "audit",
-    label: "日志中心",
-    icon: <IconSafe />,
-    children: [
-      { key: "/audit-logs", label: "操作日志", permission: "system:audit:read" },
-      { key: "/system-logs", label: "系统日志", permission: "system:log:read" },
-    ],
-  },
 ];
 
 export const OWL_SIDER_ITEMS: SiderItem[] = [
@@ -99,6 +103,8 @@ export const CRON_SIDER_ITEMS: SiderItem[] = [
 interface LayoutProps {
   siderItems: SiderItem[];
   hidePermissionFilter?: boolean;
+  /** 当前路径无匹配菜单时的回退选中项（中台默认落文档列表） */
+  fallbackSelectedKey?: string;
 }
 
 function findSelectedKey(pathname: string, items: SiderItem[]): string | null {
@@ -120,7 +126,7 @@ function findParentKey(selectedKey: string, items: SiderItem[]): string | undefi
   return undefined;
 }
 
-export function Layout({ siderItems, hidePermissionFilter }: LayoutProps) {
+export function Layout({ siderItems, hidePermissionFilter, fallbackSelectedKey = "/home" }: LayoutProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const permissions = useAuthStore((s) => s.user?.permissions);
@@ -141,7 +147,7 @@ export function Layout({ siderItems, hidePermissionFilter }: LayoutProps) {
     return filterMenuByPermission(siderItems, permissions);
   }, [siderItems, permissions, hidePermissionFilter]);
 
-  const selectedKey = findSelectedKey(location.pathname, visibleItems) ?? "/home";
+  const selectedKey = findSelectedKey(location.pathname, visibleItems) ?? fallbackSelectedKey;
   const parentKey = findParentKey(selectedKey, visibleItems);
 
   // 路由切换时只展开当前选中项所属的一级菜单（手风琴：同时最多一个）

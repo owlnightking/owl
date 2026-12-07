@@ -8,6 +8,7 @@ import "@arco-design/web-react/dist/css/arco.css";
 import "./index.css";
 import App from "./App";
 import { getQiankunPopupContainer } from "./utils/qiankun";
+import { resolveShell } from "./shell";
 
 let root: ReactDOM.Root | null = null;
 
@@ -19,6 +20,10 @@ function render(props: QiankunProps) {
     return;
   }
 
+  // /admin=管理后台，/mid=业务中台（portal 传入 routerBase）
+  const basename = (props.routerBase as string | undefined) || "/admin";
+  const shell = resolveShell(basename);
+
   root = ReactDOM.createRoot(dom);
   root.render(
     <React.StrictMode>
@@ -26,16 +31,16 @@ function render(props: QiankunProps) {
         getPopupContainer={getQiankunPopupContainer}
         componentConfig={{ Modal: { getPopupContainer: getQiankunPopupContainer } }}
       >
-        <BrowserRouter basename="/admin">
-          <App />
+        <BrowserRouter basename={basename}>
+          <App shell={shell} />
         </BrowserRouter>
       </ConfigProvider>
     </React.StrictMode>
   );
 }
 
-renderWithQiankun({
-  mount(props) {
+const lifecycle = {
+  mount(props: QiankunProps) {
     render(props);
   },
   bootstrap() {
@@ -48,7 +53,17 @@ renderWithQiankun({
   update() {
     return Promise.resolve();
   },
-});
+};
+
+renderWithQiankun(lifecycle);
+
+// 双保险：vite 插件已在 HTML 注入 mid→admin 别名；模块执行时再兜一次
+if (qiankunWindow.__POWERED_BY_QIANKUN__) {
+  const w = window as typeof window & { mid?: typeof lifecycle; admin?: typeof lifecycle };
+  if (w.admin && !w.mid) {
+    w.mid = w.admin;
+  }
+}
 
 if (!qiankunWindow.__POWERED_BY_QIANKUN__) {
   render({});
