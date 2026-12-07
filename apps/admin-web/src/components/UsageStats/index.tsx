@@ -26,11 +26,13 @@ const APP_LABELS: Record<string, string> = Object.fromEntries(USAGE_APPS.map((it
 
 // 横柱图轴标签（头像 + 人名 + 别名）占位尺寸与行高
 const USER_TICK_LABEL_WIDTH = 180;
-const DWELL_TICK_LABEL_WIDTH = 210;
+const DWELL_TICK_LABEL_WIDTH = 160;
 const USAGE_TICK_ROW_HEIGHT = 30;
 const USAGE_BAR_SIZE = 10;
 const HALF_CARD_BAR_SIZE = 16;
 const CHART_TICK_FONT_SIZE = 11;
+/** 使用TOP / 页面停留 两榜固定为 Top10 行高，保证左右卡片等高 */
+const TOP_LIST_CHART_HEIGHT = 10 * USAGE_TICK_ROW_HEIGHT + 48;
 
 interface UsageAxisRow {
   name: string;
@@ -92,6 +94,25 @@ function renderUsageAxisTick(rows: Map<string, UsageAxisRow>, labelWidth: number
           ) : null}
         </text>
       </g>
+    );
+  };
+}
+
+/**
+ * 页面停留榜 Y 轴：只展示页面路径，不展示人名 / 头像。
+ * key 仍为 人×页面（保证条目唯一），文案仅取 page。
+ */
+function renderPageOnlyAxisTick(rows: Map<string, UsageAxisRow>, labelWidth: number) {
+  return function PageOnlyAxisTick(props: YAxisTickContentProps) {
+    const row = rows.get(String(props.payload.value));
+    if (!row?.page) return null;
+    const x = Number(props.x);
+    const y = Number(props.y);
+    const left = Math.max(0, x - labelWidth);
+    return (
+      <text x={left} y={y + 4} className="fill-gray-700 text-xs">
+        {row.page}
+      </text>
     );
   };
 }
@@ -269,16 +290,16 @@ export function UsageStats() {
               <UsageHeatmap cells={data.heatmap} />
             </Card>
 
-            {/* 使用TOP | 页面停留 */}
+            {/* 使用TOP | 页面停留：固定 Top10 图高，两栏等高 */}
             <Row gutter={[16, 16]}>
-              <Col span={12}>
+              <Col span={12} className="h-full">
                 <Card bordered className="h-full" title="使用TOP">
                   {topUsers.length === 0 ? (
-                    <div className="flex h-32 items-center justify-center">
+                    <div className="flex items-center justify-center" style={{ height: TOP_LIST_CHART_HEIGHT }}>
                       <Empty description="所选范围内暂无使用记录" />
                     </div>
                   ) : (
-                    <ResponsiveContainer width="100%" height={topUsers.length * USAGE_TICK_ROW_HEIGHT + 48}>
+                    <ResponsiveContainer width="100%" height={TOP_LIST_CHART_HEIGHT}>
                       <BarChart data={userBarData} layout="vertical" margin={{ top: 8, right: 56, bottom: 8, left: 0 }}>
                         <CartesianGrid strokeDasharray="3 3" />
                         <XAxis type="number" allowDecimals={false} tick={{ fontSize: CHART_TICK_FONT_SIZE }} />
@@ -312,14 +333,14 @@ export function UsageStats() {
                   )}
                 </Card>
               </Col>
-              <Col span={12}>
+              <Col span={12} className="h-full">
                 <Card bordered className="h-full" title="页面停留 Top10">
                   {topDwell.length === 0 ? (
-                    <div className="flex h-32 items-center justify-center">
+                    <div className="flex items-center justify-center" style={{ height: TOP_LIST_CHART_HEIGHT }}>
                       <Empty description="所选范围内暂无停留记录" />
                     </div>
                   ) : (
-                    <ResponsiveContainer width="100%" height={topDwell.length * USAGE_TICK_ROW_HEIGHT + 48}>
+                    <ResponsiveContainer width="100%" height={TOP_LIST_CHART_HEIGHT}>
                       <BarChart
                         data={dwellBarData}
                         layout="vertical"
@@ -337,12 +358,12 @@ export function UsageStats() {
                           dataKey="key"
                           width={DWELL_TICK_LABEL_WIDTH}
                           tickLine={false}
-                          tick={renderUsageAxisTick(dwellRowMap, DWELL_TICK_LABEL_WIDTH, "usage-d")}
+                          tick={renderPageOnlyAxisTick(dwellRowMap, DWELL_TICK_LABEL_WIDTH)}
                         />
                         <ChartTooltip
                           labelFormatter={(label: unknown) => {
                             const row = dwellRowMap.get(String(label));
-                            return row ? `${displayName(row)} · ${row.page ?? ""}` : String(label);
+                            return row?.page ?? String(label);
                           }}
                         />
                         <Bar
