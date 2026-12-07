@@ -144,11 +144,11 @@ export function Layout({ siderItems, hidePermissionFilter }: LayoutProps) {
   const selectedKey = findSelectedKey(location.pathname, visibleItems) ?? "/home";
   const parentKey = findParentKey(selectedKey, visibleItems);
 
+  // 路由切换时只展开当前选中项所属的一级菜单（手风琴：同时最多一个）
   useEffect(() => {
-    if (parentKey && !openKeys.includes(parentKey)) {
-      setOpenKeys((prev) => [...prev, parentKey]);
-    }
-  }, [parentKey, openKeys]);
+    if (!parentKey) return;
+    setOpenKeys((prev) => (prev.length === 1 && prev[0] === parentKey ? prev : [parentKey]));
+  }, [parentKey]);
 
   const breadcrumbItems = [
     { key: "home", path: "/", label: "首页" },
@@ -195,9 +195,10 @@ export function Layout({ siderItems, hidePermissionFilter }: LayoutProps) {
       <Sider width={200} theme="light" collapsed={collapsed} onCollapse={setCollapsed} trigger={trigger} collapsible>
         <Menu
           theme="light"
+          accordion
           selectedKeys={[selectedKey]}
           openKeys={collapsed ? [] : openKeys}
-          onClickSubMenu={(_key, openKeys) => setOpenKeys(openKeys)}
+          onClickSubMenu={(_key, nextOpenKeys) => setOpenKeys(nextOpenKeys)}
           onClickMenuItem={(key) => navigate(key)}
           style={{ width: "100%" }}
         >
