@@ -136,20 +136,22 @@ export function HomePage() {
         </div>
 
         <div className="flex flex-1 flex-col gap-3 min-h-0 overflow-hidden">
-          {/* 高度按默认展示 5 条消息计算：列表区 5×55（审批类最高）+ 4×8 间距 = 307，加头部 32 与卡片内边距 32 */}
-          <div className="flex flex-col rounded-xl bg-white p-4 shadow-sm h-[371px] min-h-0 shrink-0">
+          {/* 每条固定 h-15（60px），列表 p-2 + gap-2 让每条四边各有 8px 边距：
+              5 条内容 = 5×60 + 4×8 = 332，加列表上下 padding 16 = 348，
+              再加头部 32 与卡片内边距 32 = 412，正好默认展示 5 条，更多消息在列表内滚动 */}
+          <div className="flex flex-col rounded-xl bg-white p-4 shadow-sm h-[412px] min-h-0 shrink-0">
             <div className="mb-3 flex items-center justify-between flex-shrink-0">
               <h3 className="text-sm font-medium text-gray-700">消息通知</h3>
               <button className="flex items-center gap-0.5 text-xs text-blue-500" onClick={() => navigate("/message")}>
                 更多 &gt;
               </button>
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto">
+            <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2">
               {allMessages.length > 0 ? (
                 allMessages.map((msg) => (
                   <div
                     key={msg.id}
-                    className="flex items-center gap-3 rounded-lg border border-gray-200 p-2.5 mb-2 last:mb-0"
+                    className="flex h-15 shrink-0 items-center gap-3 overflow-hidden rounded-lg border border-gray-200 px-2.5"
                   >
                     <div
                       className={`flex h-8 w-8 items-center justify-center rounded-full flex-shrink-0 ${msg.type === "approval" ? "bg-orange-100" : "bg-blue-100"}`}
