@@ -189,15 +189,18 @@ export function HomePage() {
                 feed.map((item) => (
                   <div key={item.id} className="mb-2.5 rounded-lg border border-gray-200 p-3 last:mb-0">
                     <div className="flex gap-3">
-                      {/* 徽章为行高 3/4、靠左；外层宽度收缩到与徽章一致，垂直居中 */}
-                      <div className="flex flex-shrink-0 items-center self-stretch">
-                        {item.badgeIcon ? (
-                          <img src={item.badgeIcon} className="aspect-square h-3/4 rounded-lg object-cover" />
-                        ) : (
-                          <div className="flex aspect-square h-3/4 items-center justify-center rounded-lg bg-blue-100">
-                            <IconNotice className="text-blue-500" />
-                          </div>
-                        )}
+                      {/* 左侧与徽章等宽：外层与行等高并收缩到内容宽，徽章为半高正方形垂直居中。
+                          图片 absolute 脱离流，避免固有宽度把占位撑大 */}
+                      <div className="flex min-w-0 shrink-0 items-center self-stretch">
+                        <div className="relative aspect-square h-1/2 overflow-hidden rounded-lg">
+                          {item.badgeIcon ? (
+                            <img src={item.badgeIcon} className="absolute inset-0 h-full w-full object-cover" />
+                          ) : (
+                            <div className="absolute inset-0 flex items-center justify-center bg-blue-100">
+                              <IconNotice className="text-blue-500" />
+                            </div>
+                          )}
+                        </div>
                       </div>
                       <div className="flex min-w-0 flex-1 flex-col">
                         <p className="text-xs text-gray-500 line-clamp-2">{item.message}</p>
