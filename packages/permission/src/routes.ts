@@ -41,7 +41,7 @@ export interface PermissionDef {
 }
 
 export const APP_ROUTES: AppRoutesConfig[] = [
-  // 与门户顶栏对齐：首页、管理后台同为一级
+  // 与门户顶栏 Tab 顺序一致：首页 → 业务前台 → 业务中台 → 定时任务 → 管理后台
   {
     app: "home",
     name: "首页",
@@ -49,83 +49,76 @@ export const APP_ROUTES: AppRoutesConfig[] = [
     nodes: [{ code: "admin:home:view", name: "首页", type: "page", path: "/home" }],
   },
   {
-    app: "admin",
-    name: "管理后台",
-    icon: "IconSettings",
+    app: "owl",
+    name: "业务前台",
+    icon: "IconHome",
     nodes: [
-      { code: "admin:sample-list:view", name: "样板页", type: "page", path: "/sample-list" },
+      { code: "owl:workbench:view", name: "工作台", type: "page", path: "/workbench" },
       {
-        name: "系统管理",
+        name: "产品研发",
         type: "menu",
         children: [
           {
-            code: "system:user:read",
-            name: "用户管理",
+            code: "ipd:product-line:read",
+            name: "产品线",
             type: "page",
-            path: "/users",
+            path: "/ipd",
             children: [
-              { code: "system:user:write", name: "启停用用户", type: "button" },
-              { code: "system:user:create", name: "新增用户", type: "button" },
-              { code: "system:user:update", name: "编辑用户", type: "button" },
-              { code: "system:user:delete", name: "删除用户", type: "button" },
+              { code: "ipd:product-line:write", name: "新增/编辑产品线", type: "button" },
+              { code: "ipd:spu:write", name: "维护 SPU/SKU", type: "button" },
+              { code: "ipd:stage:write", name: "推进研发阶段", type: "button" },
+              { code: "ipd:decision:write", name: "投决记录", type: "button" },
             ],
-          },
-          {
-            code: "system:permission:read",
-            name: "权限配置",
-            type: "page",
-            path: "/permissions",
-            children: [
-              {
-                code: "system:user-group:read",
-                name: "用户组",
-                type: "tab",
-                children: [
-                  { code: "system:user-group:create", name: "新增用户组", type: "button" },
-                  { code: "system:user-group:update", name: "编辑用户组", type: "button" },
-                  { code: "system:user-group:delete", name: "删除用户组", type: "button" },
-                  { code: "system:user-group:member", name: "管理组成员", type: "button" },
-                ],
-              },
-              {
-                code: "system:role:read",
-                name: "配置",
-                type: "tab",
-                children: [
-                  { code: "system:role:create", name: "新增角色", type: "button" },
-                  { code: "system:role:update", name: "编辑角色", type: "button" },
-                  { code: "system:role:delete", name: "删除角色", type: "button" },
-                  { code: "system:role:grant", name: "配置角色权限", type: "button" },
-                  { code: "system:permission:create", name: "新增权限节点", type: "button" },
-                  { code: "system:permission:update", name: "编辑权限节点", type: "button" },
-                  { code: "system:permission:delete", name: "删除权限节点", type: "button" },
-                  { code: "system:permission:sync", name: "同步权限树", type: "button" },
-                ],
-              },
-            ],
-          },
-          {
-            code: "system:field:read",
-            name: "字段配置",
-            type: "page",
-            path: "/field-config",
-            children: [{ code: "system:field:write", name: "编辑字段配置", type: "button" }],
-          },
-          {
-            code: "exchange-rate:rate:read",
-            name: "汇率管理",
-            type: "page",
-            path: "/system/exchange-rates",
-            children: [{ code: "exchange-rate:rate:write", name: "维护汇率", type: "button" }],
           },
         ],
       },
       {
-        name: "日志中心",
+        name: "营销",
         type: "menu",
         children: [
-          { code: "system:audit:read", name: "操作日志", type: "page", path: "/audit-logs" },
-          { code: "system:log:read", name: "系统日志", type: "page", path: "/system-logs" },
+          {
+            code: "gtm:campaign:read",
+            name: "GTM",
+            type: "page",
+            path: "/gtm",
+            children: [
+              { code: "gtm:campaign:write", name: "维护投放", type: "button" },
+              { code: "gtm:kol:write", name: "维护 KOL", type: "button" },
+              { code: "gtm:feedback:write", name: "维护社群反馈", type: "button" },
+              { code: "gtm:presale:write", name: "维护预售", type: "button" },
+            ],
+          },
+        ],
+      },
+      {
+        name: "供应链",
+        type: "menu",
+        children: [
+          {
+            code: "isc:supplier:read",
+            name: "ISC",
+            type: "page",
+            path: "/isc",
+            children: [
+              { code: "isc:supplier:write", name: "维护供应商", type: "button" },
+              { code: "isc:quote:write", name: "维护报价", type: "button" },
+              { code: "isc:production:write", name: "维护生产批次", type: "button" },
+              { code: "isc:shipment:write", name: "维护头程物流", type: "button" },
+            ],
+          },
+        ],
+      },
+      {
+        name: "售后",
+        type: "menu",
+        children: [
+          {
+            code: "voc:ticket:read",
+            name: "VOC",
+            type: "page",
+            path: "/voc",
+            children: [{ code: "voc:ticket:write", name: "处理工单", type: "button" }],
+          },
         ],
       },
     ],
@@ -224,81 +217,6 @@ export const APP_ROUTES: AppRoutesConfig[] = [
     ],
   },
   {
-    app: "owl",
-    name: "业务前台",
-    icon: "IconHome",
-    nodes: [
-      { code: "owl:workbench:view", name: "工作台", type: "page", path: "/workbench" },
-      {
-        name: "产品研发",
-        type: "menu",
-        children: [
-          {
-            code: "ipd:product-line:read",
-            name: "产品线",
-            type: "page",
-            path: "/ipd",
-            children: [
-              { code: "ipd:product-line:write", name: "新增/编辑产品线", type: "button" },
-              { code: "ipd:spu:write", name: "维护 SPU/SKU", type: "button" },
-              { code: "ipd:stage:write", name: "推进研发阶段", type: "button" },
-              { code: "ipd:decision:write", name: "投决记录", type: "button" },
-            ],
-          },
-        ],
-      },
-      {
-        name: "营销",
-        type: "menu",
-        children: [
-          {
-            code: "gtm:campaign:read",
-            name: "GTM",
-            type: "page",
-            path: "/gtm",
-            children: [
-              { code: "gtm:campaign:write", name: "维护投放", type: "button" },
-              { code: "gtm:kol:write", name: "维护 KOL", type: "button" },
-              { code: "gtm:feedback:write", name: "维护社群反馈", type: "button" },
-              { code: "gtm:presale:write", name: "维护预售", type: "button" },
-            ],
-          },
-        ],
-      },
-      {
-        name: "供应链",
-        type: "menu",
-        children: [
-          {
-            code: "isc:supplier:read",
-            name: "ISC",
-            type: "page",
-            path: "/isc",
-            children: [
-              { code: "isc:supplier:write", name: "维护供应商", type: "button" },
-              { code: "isc:quote:write", name: "维护报价", type: "button" },
-              { code: "isc:production:write", name: "维护生产批次", type: "button" },
-              { code: "isc:shipment:write", name: "维护头程物流", type: "button" },
-            ],
-          },
-        ],
-      },
-      {
-        name: "售后",
-        type: "menu",
-        children: [
-          {
-            code: "voc:ticket:read",
-            name: "VOC",
-            type: "page",
-            path: "/voc",
-            children: [{ code: "voc:ticket:write", name: "处理工单", type: "button" }],
-          },
-        ],
-      },
-    ],
-  },
-  {
     app: "cron",
     name: "定时任务",
     icon: "IconClock",
@@ -316,6 +234,88 @@ export const APP_ROUTES: AppRoutesConfig[] = [
       },
       { code: "cron:log:read", name: "执行日志", type: "page", path: "/logs" },
       { code: "cron:setting:read", name: "系统设置", type: "page", path: "/settings" },
+    ],
+  },
+  {
+    app: "admin",
+    name: "管理后台",
+    icon: "IconSettings",
+    nodes: [
+      { code: "admin:sample-list:view", name: "样板页", type: "page", path: "/sample-list" },
+      {
+        name: "系统管理",
+        type: "menu",
+        children: [
+          {
+            code: "system:user:read",
+            name: "用户管理",
+            type: "page",
+            path: "/users",
+            children: [
+              { code: "system:user:write", name: "启停用用户", type: "button" },
+              { code: "system:user:create", name: "新增用户", type: "button" },
+              { code: "system:user:update", name: "编辑用户", type: "button" },
+              { code: "system:user:delete", name: "删除用户", type: "button" },
+            ],
+          },
+          {
+            code: "system:permission:read",
+            name: "权限配置",
+            type: "page",
+            path: "/permissions",
+            children: [
+              {
+                code: "system:user-group:read",
+                name: "用户组",
+                type: "tab",
+                children: [
+                  { code: "system:user-group:create", name: "新增用户组", type: "button" },
+                  { code: "system:user-group:update", name: "编辑用户组", type: "button" },
+                  { code: "system:user-group:delete", name: "删除用户组", type: "button" },
+                  { code: "system:user-group:member", name: "管理组成员", type: "button" },
+                ],
+              },
+              {
+                code: "system:role:read",
+                name: "配置",
+                type: "tab",
+                children: [
+                  { code: "system:role:create", name: "新增角色", type: "button" },
+                  { code: "system:role:update", name: "编辑角色", type: "button" },
+                  { code: "system:role:delete", name: "删除角色", type: "button" },
+                  { code: "system:role:grant", name: "配置角色权限", type: "button" },
+                  { code: "system:permission:create", name: "新增权限节点", type: "button" },
+                  { code: "system:permission:update", name: "编辑权限节点", type: "button" },
+                  { code: "system:permission:delete", name: "删除权限节点", type: "button" },
+                  { code: "system:permission:sync", name: "同步权限树", type: "button" },
+                ],
+              },
+            ],
+          },
+          {
+            code: "system:field:read",
+            name: "字段配置",
+            type: "page",
+            path: "/field-config",
+            children: [{ code: "system:field:write", name: "编辑字段配置", type: "button" }],
+          },
+          {
+            code: "exchange-rate:rate:read",
+            name: "汇率管理",
+            type: "page",
+            path: "/system/exchange-rates",
+            children: [{ code: "exchange-rate:rate:write", name: "维护汇率", type: "button" }],
+          },
+        ],
+      },
+      {
+        name: "日志中心",
+        type: "menu",
+        children: [
+          { code: "system:audit:read", name: "操作日志", type: "page", path: "/audit-logs" },
+          { code: "system:log:read", name: "系统日志", type: "page", path: "/system-logs" },
+        ],
+      },
     ],
   },
 ];
