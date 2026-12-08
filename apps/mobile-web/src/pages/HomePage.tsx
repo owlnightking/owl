@@ -187,41 +187,36 @@ export function HomePage() {
             <div className="min-h-0 flex-1 overflow-y-auto">
               {feed.length > 0 ? (
                 feed.map((item) => (
-                  <div key={item.id} className="mb-2.5 rounded-lg border border-gray-200 p-3 last:mb-0">
-                    <div className="flex gap-3">
-                      {/* 左侧与徽章等宽：外层与行等高、宽为高的一半（aspect-[1/2]）；
-                          徽章为半高正方形垂直居中，图片 absolute 避免固有宽度撑大占位 */}
-                      <div className="relative aspect-[1/2] shrink-0 self-stretch">
+                  // 行高固定 120px（2 行文案 32 + 间距 4 + 头像行 32 + 底栏 25 + 内边距 24 + 边框 2 ≈ 119），
+                  // 徽章 h-15/w-15（60px）恰为行高一半；左列仅含徽章，宽度即徽章宽，其余全给右侧
+                  <div key={item.id} className="mb-2.5 flex h-[120px] rounded-lg border border-gray-200 p-3 last:mb-0">
+                    <div className="flex shrink-0 items-center self-stretch">
+                      <div className="h-15 w-15 shrink-0 overflow-hidden rounded-lg">
                         {item.badgeIcon ? (
-                          <img
-                            src={item.badgeIcon}
-                            className="absolute left-0 top-1/2 aspect-square w-full -translate-y-1/2 rounded-lg object-cover"
-                          />
+                          <img src={item.badgeIcon} className="h-full w-full object-cover" />
                         ) : (
-                          <div className="absolute left-0 top-1/2 flex aspect-square w-full -translate-y-1/2 items-center justify-center rounded-lg bg-blue-100">
+                          <div className="flex h-full w-full items-center justify-center bg-blue-100">
                             <IconNotice className="text-blue-500" />
                           </div>
                         )}
                       </div>
-                      <div className="flex min-w-0 flex-1 flex-col">
-                        <p className="text-xs text-gray-500 line-clamp-2">{item.message}</p>
-                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                          <PersonName name={item.senderName} avatarUrl={item.senderAvatar} size={18} />
-                          <span className="text-xs text-gray-400">认可了</span>
-                          <PersonName name={item.receiverName} avatarUrl={item.receiverAvatar} size={18} />
-                        </div>
-                        {/* 点赞与时间贴右侧区域底部 */}
-                        <div className="mt-auto flex items-center gap-3 border-t border-gray-50 pt-2">
-                          <button
-                            className={`flex items-center gap-1 text-xs ${item.likedByMe ? "text-red-500" : "text-gray-400"}`}
-                            onClick={() => handleLike(item.id)}
-                          >
-                            <IconHeart /> {item.likeCount}
-                          </button>
-                          <span className="text-xs text-gray-400">
-                            {item.createdAt?.slice(0, 16).replace("T", " ")}
-                          </span>
-                        </div>
+                    </div>
+                    <div className="ml-3 flex min-w-0 flex-1 flex-col">
+                      <p className="text-xs text-gray-500 line-clamp-2">{item.message}</p>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                        <PersonName name={item.senderName} avatarUrl={item.senderAvatar} size={18} />
+                        <span className="text-xs text-gray-400">认可了</span>
+                        <PersonName name={item.receiverName} avatarUrl={item.receiverAvatar} size={18} />
+                      </div>
+                      {/* 点赞与时间贴右侧区域底部 */}
+                      <div className="mt-auto flex items-center gap-3 border-t border-gray-50 pt-2">
+                        <button
+                          className={`flex items-center gap-1 text-xs ${item.likedByMe ? "text-red-500" : "text-gray-400"}`}
+                          onClick={() => handleLike(item.id)}
+                        >
+                          <IconHeart /> {item.likeCount}
+                        </button>
+                        <span className="text-xs text-gray-400">{item.createdAt?.slice(0, 16).replace("T", " ")}</span>
                       </div>
                     </div>
                   </div>
