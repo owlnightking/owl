@@ -189,12 +189,12 @@ export function HomePage() {
                 feed.map((item) => (
                   <div key={item.id} className="mb-2.5 rounded-lg border border-gray-200 p-3 last:mb-0">
                     <div className="flex gap-3">
-                      {/* 外层与行等高的方形占位，徽章缩为一半并在占位内垂直水平居中 */}
-                      <div className="flex aspect-square flex-shrink-0 items-center justify-center self-stretch">
+                      {/* 徽章为行高 3/4、靠左；外层宽度收缩到与徽章一致，垂直居中 */}
+                      <div className="flex flex-shrink-0 items-center self-stretch">
                         {item.badgeIcon ? (
-                          <img src={item.badgeIcon} className="h-1/2 w-1/2 rounded-lg object-cover" />
+                          <img src={item.badgeIcon} className="aspect-square h-3/4 rounded-lg object-cover" />
                         ) : (
-                          <div className="flex h-1/2 w-1/2 items-center justify-center rounded-lg bg-blue-100">
+                          <div className="flex aspect-square h-3/4 items-center justify-center rounded-lg bg-blue-100">
                             <IconNotice className="text-blue-500" />
                           </div>
                         )}
