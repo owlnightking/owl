@@ -197,12 +197,12 @@ export function HomePage() {
                         </div>
                       )}
                       <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-1.5">
+                        <p className="text-xs text-gray-500 line-clamp-2">{item.message}</p>
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
                           <PersonName name={item.senderName} avatarUrl={item.senderAvatar} size={18} />
                           <span className="text-xs text-gray-400">认可了</span>
                           <PersonName name={item.receiverName} avatarUrl={item.receiverAvatar} size={18} />
                         </div>
-                        <p className="mt-0.5 text-xs text-gray-500 line-clamp-2">{item.message}</p>
                       </div>
                     </div>
                     <div className="mt-2 flex items-center gap-3 border-t border-gray-50 pt-2">
