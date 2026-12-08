@@ -189,18 +189,19 @@ export function HomePage() {
                 feed.map((item) => (
                   <div key={item.id} className="mb-2.5 rounded-lg border border-gray-200 p-3 last:mb-0">
                     <div className="flex gap-3">
-                      {/* 左侧与徽章等宽：外层与行等高并收缩到内容宽，徽章为半高正方形垂直居中。
-                          图片 absolute 脱离流，避免固有宽度把占位撑大 */}
-                      <div className="flex min-w-0 shrink-0 items-center self-stretch">
-                        <div className="relative aspect-square h-1/2 overflow-hidden rounded-lg">
-                          {item.badgeIcon ? (
-                            <img src={item.badgeIcon} className="absolute inset-0 h-full w-full object-cover" />
-                          ) : (
-                            <div className="absolute inset-0 flex items-center justify-center bg-blue-100">
-                              <IconNotice className="text-blue-500" />
-                            </div>
-                          )}
-                        </div>
+                      {/* 左侧与徽章等宽：外层与行等高、宽为高的一半（aspect-[1/2]）；
+                          徽章为半高正方形垂直居中，图片 absolute 避免固有宽度撑大占位 */}
+                      <div className="relative aspect-[1/2] shrink-0 self-stretch">
+                        {item.badgeIcon ? (
+                          <img
+                            src={item.badgeIcon}
+                            className="absolute left-0 top-1/2 aspect-square w-full -translate-y-1/2 rounded-lg object-cover"
+                          />
+                        ) : (
+                          <div className="absolute left-0 top-1/2 flex aspect-square w-full -translate-y-1/2 items-center justify-center rounded-lg bg-blue-100">
+                            <IconNotice className="text-blue-500" />
+                          </div>
+                        )}
                       </div>
                       <div className="flex min-w-0 flex-1 flex-col">
                         <p className="text-xs text-gray-500 line-clamp-2">{item.message}</p>
