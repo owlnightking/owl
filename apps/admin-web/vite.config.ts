@@ -1,5 +1,5 @@
 import { defineConfig, loadEnv, type Plugin } from "vite";
-import react from "@vitejs-plugin-react";
+import react from "@vitejs/plugin-react";
 import qiankun from "vite-plugin-qiankun";
 import { resolve } from "node:path";
 import { vditorPlugin } from "../../scripts/vite-plugins/vditor-serve";
