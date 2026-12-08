@@ -189,30 +189,36 @@ export function HomePage() {
                 feed.map((item) => (
                   <div key={item.id} className="mb-2.5 rounded-lg border border-gray-200 p-3 last:mb-0">
                     <div className="flex gap-3">
-                      {item.badgeIcon ? (
-                        <img src={item.badgeIcon} className="h-12 w-12 flex-shrink-0 rounded-lg object-cover" />
-                      ) : (
-                        <div className="h-12 w-12 flex-shrink-0 rounded-lg bg-blue-100 flex items-center justify-center">
-                          <IconNotice className="text-blue-500" />
-                        </div>
-                      )}
-                      <div className="min-w-0 flex-1">
+                      {/* 外层与行等高的方形占位，徽章缩为一半并在占位内垂直水平居中 */}
+                      <div className="flex aspect-square flex-shrink-0 items-center justify-center self-stretch">
+                        {item.badgeIcon ? (
+                          <img src={item.badgeIcon} className="h-1/2 w-1/2 rounded-lg object-cover" />
+                        ) : (
+                          <div className="flex h-1/2 w-1/2 items-center justify-center rounded-lg bg-blue-100">
+                            <IconNotice className="text-blue-500" />
+                          </div>
+                        )}
+                      </div>
+                      <div className="flex min-w-0 flex-1 flex-col">
                         <p className="text-xs text-gray-500 line-clamp-2">{item.message}</p>
                         <div className="mt-1 flex flex-wrap items-center gap-1.5">
                           <PersonName name={item.senderName} avatarUrl={item.senderAvatar} size={18} />
                           <span className="text-xs text-gray-400">认可了</span>
                           <PersonName name={item.receiverName} avatarUrl={item.receiverAvatar} size={18} />
                         </div>
+                        {/* 点赞与时间贴右侧区域底部 */}
+                        <div className="mt-auto flex items-center gap-3 border-t border-gray-50 pt-2">
+                          <button
+                            className={`flex items-center gap-1 text-xs ${item.likedByMe ? "text-red-500" : "text-gray-400"}`}
+                            onClick={() => handleLike(item.id)}
+                          >
+                            <IconHeart /> {item.likeCount}
+                          </button>
+                          <span className="text-xs text-gray-400">
+                            {item.createdAt?.slice(0, 16).replace("T", " ")}
+                          </span>
+                        </div>
                       </div>
-                    </div>
-                    <div className="mt-2 flex items-center gap-3 border-t border-gray-50 pt-2">
-                      <button
-                        className={`flex items-center gap-1 text-xs ${item.likedByMe ? "text-red-500" : "text-gray-400"}`}
-                        onClick={() => handleLike(item.id)}
-                      >
-                        <IconHeart /> {item.likeCount}
-                      </button>
-                      <span className="text-xs text-gray-400">{item.createdAt?.slice(0, 10)}</span>
                     </div>
                   </div>
                 ))
