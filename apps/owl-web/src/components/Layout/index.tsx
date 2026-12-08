@@ -24,7 +24,20 @@ export interface SiderItem {
   children?: SiderItem[];
 }
 
+/** 门户首页菜单 key（区别于 basename=/owl 下的路径，避免被 startsWith 误选中） */
+export const PORTAL_HOME_MENU_KEY = "portal-home";
+
+/**
+ * 跳到门户首页（点 Logo 进入的 `/`）。
+ * 子应用 basename=/owl，`navigate("/")` 只会到 /owl/；需改主应用 history。
+ */
+function goToPortalHome() {
+  window.history.pushState(null, "", "/");
+  window.dispatchEvent(new PopStateEvent("popstate"));
+}
+
 export const OWL_SIDER_ITEMS: SiderItem[] = [
+  { key: PORTAL_HOME_MENU_KEY, label: "首页", icon: <IconHome /> },
   { key: "/workbench", label: "工作台", icon: <IconHome />, permission: "owl:workbench:view" },
   { key: "/ipd", label: "IPD", icon: <IconEye />, permission: "ipd:product-line:read" },
   { key: "/gtm", label: "GTM", icon: <IconList />, permission: "gtm:campaign:read" },
@@ -59,7 +72,9 @@ export function Layout({ siderItems }: LayoutProps) {
 
   const visibleItems = useMemo(() => filterMenuByPermission(siderItems, permissions), [siderItems, permissions]);
 
-  const selectedKey = visibleItems.find((item) => location.pathname.startsWith(item.key))?.key ?? "/workbench";
+  const selectedKey =
+    visibleItems.find((item) => item.key !== PORTAL_HOME_MENU_KEY && location.pathname.startsWith(item.key))?.key ??
+    "/workbench";
   const selectedItem = visibleItems.find((item) => item.key === selectedKey);
 
   const breadcrumbItems = [
@@ -73,15 +88,18 @@ export function Layout({ siderItems }: LayoutProps) {
     </div>
   );
 
+  const handleMenuClick = (key: string) => {
+    if (key === PORTAL_HOME_MENU_KEY) {
+      goToPortalHome();
+      return;
+    }
+    navigate(key);
+  };
+
   return (
     <ArcoLayout style={{ height: "calc(100vh - 66px)" }}>
       <Sider width={200} theme="light" collapsed={collapsed} onCollapse={setCollapsed} trigger={trigger} collapsible>
-        <Menu
-          theme="light"
-          selectedKeys={[selectedKey]}
-          onClickMenuItem={(key) => navigate(key)}
-          style={{ width: "100%" }}
-        >
+        <Menu theme="light" selectedKeys={[selectedKey]} onClickMenuItem={handleMenuClick} style={{ width: "100%" }}>
           {visibleItems.map((item) => (
             <Menu.Item key={item.key}>
               {item.icon}
@@ -99,7 +117,7 @@ export function Layout({ siderItems }: LayoutProps) {
                 {index < breadcrumbItems.length - 1 ? (
                   <span
                     className="cursor-pointer text-gray-400 hover:text-blue-600"
-                    onClick={() => navigate(item.path)}
+                    onClick={() => (item.path === "/" ? goToPortalHome() : navigate(item.path))}
                   >
                     {item.label}
                   </span>
