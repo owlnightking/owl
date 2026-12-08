@@ -16,6 +16,7 @@ import {
   IconDesktop,
   IconClockCircle,
   IconApps,
+  IconHome,
 } from "@arco-design/web-react/icon";
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import { useState, useEffect, useMemo } from "react";
@@ -33,6 +34,8 @@ export interface AppModule {
 }
 
 export const APP_MODULES: AppModule[] = [
+  // 门户首页与 Logo 同源（path=/），无应用权限门槛，始终展示
+  { key: "home", name: "首页", path: "/", icon: <IconHome /> },
   { key: "owl", name: "业务前台", path: "/owl", icon: <IconDesktop /> },
   { key: "mid", name: "业务中台", path: "/mid", icon: <IconApps /> },
   { key: "cron", name: "定时任务", path: "/cron", icon: <IconClockCircle /> },
@@ -52,10 +55,14 @@ export function Layout() {
     window.__OWL_PORTAL__ = true;
   }, []);
 
-  const currentApp = location.pathname.split("/")[1];
+  // `/` → home；`/owl/...` → owl
+  const currentApp = location.pathname.split("/")[1] || "home";
 
-  // 有任一模块权限即展示 Tab（超管经 hasAppAccess 放行）；无权限模块本身不渲染
-  const visibleModules = useMemo(() => APP_MODULES.filter((app) => hasAppAccess(permissions, app.key)), [permissions]);
+  // 有任一模块权限即展示 Tab（超管经 hasAppAccess 放行）；无权限模块本身不渲染；首页始终可见
+  const visibleModules = useMemo(
+    () => APP_MODULES.filter((app) => app.key === "home" || hasAppAccess(permissions, app.key)),
+    [permissions]
+  );
 
   const handleLogout = async () => {
     await logout();
