@@ -6,6 +6,7 @@ import {
   IconClockCircle,
   IconApps,
   IconHeart,
+  IconHome,
   IconNotification,
   IconPlus,
 } from "@arco-design/web-react/icon";
@@ -73,6 +74,7 @@ function HomePageSkeleton() {
 }
 
 const APP_ICONS: Record<string, React.ReactNode> = {
+  home: <IconHome className="text-[28px]" />,
   admin: <IconSettings className="text-[28px]" />,
   mid: <IconApps className="text-[28px]" />,
   owl: <IconDesktop className="text-[28px]" />,
@@ -80,6 +82,7 @@ const APP_ICONS: Record<string, React.ReactNode> = {
 };
 
 const APP_COLORS: Record<string, { bg: string; icon: string }> = {
+  home: { bg: "bg-teal-50", icon: "text-teal-500" },
   admin: { bg: "bg-blue-50", icon: "text-blue-500" },
   mid: { bg: "bg-orange-50", icon: "text-orange-500" },
   owl: { bg: "bg-green-50", icon: "text-green-500" },
@@ -368,7 +371,9 @@ export function HomePage() {
                     aria-disabled={!allowed}
                     title={allowed ? undefined : "暂无该模块权限，请联系管理员分配"}
                     onClick={() => {
-                      if (allowed) navigate(`/${app.app}`);
+                      if (!allowed) return;
+                      // 首页是门户根路由 `/`，不是 `/home`
+                      navigate(app.app === "home" ? "/" : `/${app.app}`);
                     }}
                     className={`flex h-[90px] w-[90px] flex-col items-center justify-center gap-2 rounded-xl border border-gray-100 transition-all ${
                       allowed ? `${colors.bg} hover:shadow-md` : "cursor-not-allowed bg-gray-50 opacity-40 grayscale"
@@ -383,12 +388,7 @@ export function HomePage() {
                   </button>
                 );
               })}
-              {Array.from({ length: 1 }).map((_, i) => (
-                <div
-                  key={`placeholder-${i}`}
-                  className="h-[90px] w-[90px] rounded-xl border border-dashed border-gray-200"
-                />
-              ))}
+              {/* 五个一级模块正好铺满 grid-cols-5 一行，无需占位 */}
             </div>
           </div>
         </div>

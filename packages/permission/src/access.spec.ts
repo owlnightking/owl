@@ -26,11 +26,14 @@ describe("hasAppAccess", () => {
     expect(hasAppAccess(["md-doc:md-doc:read"], "mid")).toBe(true);
     expect(hasAppAccess(["md-doc:md-doc:read"], "admin")).toBe(false);
     expect(hasAppAccess(["talent:employee:read"], "mid")).toBe(true);
+    expect(hasAppAccess(["admin:home:view"], "home")).toBe(true);
+    expect(hasAppAccess(["admin:home:view"], "admin")).toBe(false);
   });
 
   it("超管可进入全部应用", () => {
     expect(hasAppAccess([SUPER_PERMISSION_CODE], "cron")).toBe(true);
     expect(hasAppAccess([SUPER_PERMISSION_CODE], "mid")).toBe(true);
+    expect(hasAppAccess([SUPER_PERMISSION_CODE], "home")).toBe(true);
   });
 
   it("空权限不可进入", () => {

@@ -41,12 +41,18 @@ export interface PermissionDef {
 }
 
 export const APP_ROUTES: AppRoutesConfig[] = [
+  // 与门户顶栏对齐：首页、管理后台同为一级
+  {
+    app: "home",
+    name: "首页",
+    icon: "IconHome",
+    nodes: [{ code: "admin:home:view", name: "首页", type: "page", path: "/home" }],
+  },
   {
     app: "admin",
     name: "管理后台",
     icon: "IconSettings",
     nodes: [
-      { code: "admin:home:view", name: "首页", type: "page", path: "/home" },
       { code: "admin:sample-list:view", name: "样板页", type: "page", path: "/sample-list" },
       {
         name: "系统管理",
