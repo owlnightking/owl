@@ -200,6 +200,8 @@ check_deprecated_backup_names() {
 check_deprecated_backup_names
 
 # ---------- 8. 临时文件检查 ----------
+# 按 basename 判定：旧实现用整路径匹配 debug-*/agent-*，只命中根目录，
+# 业务目录里的散落临时文件全部漏掉。tmp/ 下的文件仍豁免（gitignore，用完删除）。
 check_temp_files() {
   CURRENT_RULE="temp-file"
   while IFS= read -r file; do
@@ -207,8 +209,9 @@ check_temp_files() {
     case "$file" in
       tmp/*) continue ;;
     esac
-    if [[ "$file" == *.tmp || "$file" == *.bak || "$file" == debug-* || "$file" == agent-* ]]; then
-      error "$file" "临时文件只能放在 tmp/"
+    base="$(basename "$file")"
+    if [[ "$base" == *.tmp || "$base" == *.bak || "$base" == *.swp || "$base" == debug-* || "$base" == agent-* || "$base" == scratch-* || "$base" == scratch_* || "$base" == tmp_* || "$base" == temp_* ]]; then
+      error "$file" "临时文件只能放在 tmp/ 且用完删除（命中文件名模式: ${base}）"
     fi
   done <<< "$ALL_FILES"
 }

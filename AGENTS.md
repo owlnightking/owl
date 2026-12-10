@@ -37,6 +37,7 @@ pnpm verify:json      # 同 verify:quick，JSON 输出供 agent 解析（scripts
 - **魔法数字**：禁止裸数字（3、500、86400 等）。HTTP 状态码用 `HttpStatus.*`，业务错误码用 `@owl/shared` 的 `ApiErrorCode`，阈值放入具名常量或环境配置。
 - **命名**：禁止无意义占位名（a/b/tmp/xxx）。`data`/`result` 等通用名允许但优先语义化。
 - **注释**：注释解释"为什么"，不写"做了什么"。禁止只有流水账式注释。
+- **临时文件**：调试脚本、中间产物只放根目录 `tmp/`（已 gitignore），用完删除；禁止散落在业务目录（`arch:check` 第 8 项按文件名拦截 `debug-*` / `scratch_*` / `tmp_*` / `*.tmp` / `*.bak` / `*.swp`）。
 - **禁止 console.log 残留**：进程内日志用 NestJS `Logger` / 前端 console 按环境封装；唯一例外是各包入口 `main.ts` 的启动日志。
 - **TODO/FIXME 必须带 @责任人**（如 `// TODO(@zhangsan): trailingItem 去重`）。禁止裸 TODO。
 - **空 catch 禁止**：异常必须记录或重新抛出。
