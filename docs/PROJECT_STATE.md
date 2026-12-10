@@ -202,6 +202,8 @@
 | 20261128000000_add_talent_promotion                  |      |
 | 20261201000000_add_announcement                      |      |
 | 20261202000000_lowercase_scheduler_run_status        |      |
+| 20261210000000_sync_historical_db_push_columns       |      |
+| 20261210034543_add_employee_profile_fields           |      |
 
 <!-- AUTO-MIGRATIONS-END -->
 
