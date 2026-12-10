@@ -12,8 +12,62 @@ MODE="${1:-all}"
 ERROR_COUNT=0
 WARN_COUNT=0
 
-error() { printf "[ERROR] %s - %s\n" "$1" "$2"; ERROR_COUNT=$((ERROR_COUNT + 1)); }
-warn() { printf "[WARN] %s - %s\n" "$1" "$2"; WARN_COUNT=$((WARN_COUNT + 1)); }
+# ---------- 豁免清单（ADR 017，见 scripts/ARCHITECTURE_ALLOWLIST.json） ----------
+# 各 check_* 函数开头设置 CURRENT_RULE；命中豁免时不计入 ERROR/WARN，改记 [EXEMPT]。
+CURRENT_RULE=""
+EXEMPT_COUNT=0
+EXEMPT_ID=""
+ALLOWLIST_ROWS=""
+if command -v node >/dev/null 2>&1; then
+  ALLOWLIST_ROWS="$(node scripts/lib/allowlist.mjs list-active 2>/dev/null || true)"
+fi
+
+is_exempt() {
+  local rule="$1" file="$2" msg="$3"
+  if [ -z "$rule" ] || [ -z "$ALLOWLIST_ROWS" ]; then
+    return 1
+  fi
+  local hay="$file $msg"
+  local r paths pat id p found
+  while IFS=$'\x1f' read -r r paths pat id; do
+    [ "$r" = "$rule" ] || continue
+    if [ -n "$paths" ]; then
+      found=0
+      local oldifs="$IFS"
+      IFS=','
+      for p in $paths; do
+        case "$file" in *"$p"*) found=1 ;; esac
+      done
+      IFS="$oldifs"
+      [ "$found" -eq 1 ] || continue
+    fi
+    if [ -n "$pat" ]; then
+      printf '%s\n' "$hay" | grep -qiF -- "$pat" || continue
+    fi
+    EXEMPT_ID="$id"
+    return 0
+  done <<< "$ALLOWLIST_ROWS"
+  return 1
+}
+
+error() {
+  if is_exempt "$CURRENT_RULE" "$1" "$2"; then
+    printf "[EXEMPT] %s - %s (豁免: %s)\n" "$1" "$2" "$EXEMPT_ID"
+    EXEMPT_COUNT=$((EXEMPT_COUNT + 1))
+    return
+  fi
+  printf "[ERROR] %s - %s\n" "$1" "$2"
+  ERROR_COUNT=$((ERROR_COUNT + 1))
+}
+warn() {
+  if is_exempt "$CURRENT_RULE" "$1" "$2"; then
+    printf "[EXEMPT] %s - %s (豁免: %s)\n" "$1" "$2" "$EXEMPT_ID"
+    EXEMPT_COUNT=$((EXEMPT_COUNT + 1))
+    return
+  fi
+  printf "[WARN] %s - %s\n" "$1" "$2"
+  WARN_COUNT=$((WARN_COUNT + 1))
+}
 
 # 跨模块内部路径：../../{module}/{layer}/...（两层及以上相对路径）
 CROSS_MODULE_INTERNAL="(\.\./){2,}[a-z0-9-]+/(domain|application|infrastructure|presentation)/"
@@ -34,6 +88,7 @@ fi
 
 # ---------- 1. 跨模块导入检查 ----------
 check_cross_module_imports() {
+  CURRENT_RULE="cross-module-import"
   while IFS= read -r file; do
     [ -z "$file" ] && continue
     while IFS= read -r path; do
@@ -48,6 +103,7 @@ check_cross_module_imports
 
 # ---------- 2. DDD 层依赖方向检查 ----------
 check_ddd_direction() {
+  CURRENT_RULE="ddd-direction"
   while IFS= read -r file; do
     [ -z "$file" ] && continue
     case "$file" in
@@ -74,6 +130,7 @@ check_ddd_direction
 
 # ---------- 3. MCP 受限导入检查 ----------
 check_mcp_restricted_imports() {
+  CURRENT_RULE="mcp-restricted-import"
   while IFS= read -r file; do
     [ -z "$file" ] && continue
     if [[ "$file" == */mcp/* ]]; then
@@ -90,6 +147,7 @@ check_mcp_restricted_imports
 
 # ---------- 4. 共享包纯净度检查 ----------
 check_shared_purity() {
+  CURRENT_RULE="shared-purity"
   while IFS= read -r file; do
     [ -z "$file" ] && continue
     if [[ "$file" == packages/shared/* ]]; then
@@ -103,6 +161,7 @@ check_shared_purity
 
 # ---------- 5. 文件大小限制 ----------
 check_file_size() {
+  CURRENT_RULE="file-size"
   while IFS= read -r file; do
     [ -z "$file" ] && continue
     lines=$(wc -l < "$file" 2>/dev/null || echo 0)
@@ -117,6 +176,7 @@ check_file_size
 
 # ---------- 6. 受保护文件检查 ----------
 check_protected_files() {
+  CURRENT_RULE="protected-file"
   while IFS= read -r file; do
     [ -z "$file" ] && continue
     if [[ "$file" == *generated/* ]] || [[ "$file" == *node_modules/* ]] || [[ "$file" == *.tsbuildinfo ]]; then
@@ -128,6 +188,7 @@ check_protected_files
 
 # ---------- 7. 废弃/备份命名检查 ----------
 check_deprecated_backup_names() {
+  CURRENT_RULE="deprecated-backup-naming"
   while IFS= read -r file; do
     [ -z "$file" ] && continue
     base="$(basename "$file")"
@@ -140,6 +201,7 @@ check_deprecated_backup_names
 
 # ---------- 8. 临时文件检查 ----------
 check_temp_files() {
+  CURRENT_RULE="temp-file"
   while IFS= read -r file; do
     [ -z "$file" ] && continue
     case "$file" in
@@ -154,6 +216,7 @@ check_temp_files
 
 # ---------- 9. ScheduleModule 单例检查 ----------
 check_schedule_singleton() {
+  CURRENT_RULE="schedule-singleton"
   schedule_occurrences=0
   schedule_file=""
   while IFS= read -r file; do
@@ -171,6 +234,7 @@ check_schedule_singleton
 
 # ---------- 10. 多前端边界检查 ----------
 check_frontend_boundary() {
+  CURRENT_RULE="frontend-boundary"
   while IFS= read -r file; do
     [ -z "$file" ] && continue
     case "$file" in
@@ -193,6 +257,7 @@ check_frontend_boundary
 
 # ---------- 11. 路由去重检查 ----------
 check_route_dedup() {
+  CURRENT_RULE="route-dedup"
   while IFS= read -r file; do
     [ -z "$file" ] && continue
     case "$file" in
@@ -210,6 +275,7 @@ check_route_dedup
 
 # ---------- 12. 裸装饰器检查 ----------
 check_bare_decorators() {
+  CURRENT_RULE="bare-decorator"
   while IFS= read -r file; do
     [ -z "$file" ] && continue
     case "$file" in
@@ -224,6 +290,7 @@ check_bare_decorators
 
 # ---------- 13. 菜单路由死链检查 ----------
 check_menu_route_deadlinks() {
+  CURRENT_RULE="menu-route-deadlink"
   while IFS= read -r file; do
     [ -z "$file" ] && continue
     case "$file" in
@@ -239,6 +306,7 @@ check_menu_route_deadlinks
 
 # ---------- 14. 模块隔离检查 ----------
 check_module_isolation() {
+  CURRENT_RULE="module-isolation"
   while IFS= read -r file; do
     [ -z "$file" ] && continue
     if [[ "$file" == apps/api-service/src/modules/* ]]; then
@@ -254,7 +322,7 @@ check_module_isolation() {
 check_module_isolation
 
 # ---------- 汇总 ----------
-echo "check-architecture.sh: ERROR=$ERROR_COUNT WARN=$WARN_COUNT"
+echo "check-architecture.sh: ERROR=$ERROR_COUNT WARN=$WARN_COUNT EXEMPT=$EXEMPT_COUNT"
 # AGENTS.md 第二节：ERROR 与 WARN 均阻断提交/推送/发版/CD。
 # 本脚本原有 WARN（文件 >1000 行）曾被漏放，与 scan-ai-residue / check-feature-rules 语义不一致，此处对齐。
 if [ "$ERROR_COUNT" -gt 0 ] || [ "$WARN_COUNT" -gt 0 ]; then

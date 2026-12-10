@@ -102,6 +102,8 @@
 
 <!-- RECENT-BEGIN -->
 
+- 2026-12-10: ADR 017：吸收 one harness 质量门禁升级——行为铁律入 AGENTS.md、allowlist 豁免机制、verify.sh 收归清单唯一来源并支持 --json
+
 - 2026-12-10: ADR 016：P2 剩余批次顺序定稿（档案→异动→招聘→考勤→绩效→薪酬→自助→推财务），本期先做前5批；档案扩 user 字段
 
 - 2026-12-07: portal 新增业务中台 Tab：文档/认可/人才三中心从管理后台迁入中台壳（复用 admin-web，basename=/mid）

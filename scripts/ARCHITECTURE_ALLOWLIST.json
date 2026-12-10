@@ -1,0 +1,5 @@
+{
+  "$schema": "./ARCHITECTURE_ALLOWLIST.schema.json",
+  "description": "架构与残渣检查的豁免清单（唯一事实源，见 ADR 017）。每条豁免必须有 owner、reason、expires_at；过期条目自动失效并阻断 verify。",
+  "entries": []
+}

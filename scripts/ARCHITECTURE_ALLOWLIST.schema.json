@@ -1,0 +1,54 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Owl Architecture Allowlist Schema",
+  "type": "object",
+  "required": ["description", "entries"],
+  "properties": {
+    "description": {
+      "type": "string",
+      "description": "Human-readable purpose of the allowlist."
+    },
+    "entries": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/AllowlistEntry" }
+    }
+  },
+  "definitions": {
+    "AllowlistEntry": {
+      "type": "object",
+      "required": ["id", "rule", "reason", "expires_at", "owner"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique kebab-case identifier."
+        },
+        "rule": {
+          "type": "string",
+          "description": "The check rule this entry exempts (e.g. cross-module-import, residue-any)."
+        },
+        "pattern": {
+          "type": "string",
+          "description": "Case-insensitive substring matched against '<file> <message>'. Empty/omitted = match only by paths."
+        },
+        "paths": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "File path substrings where the exemption applies. Empty/omitted = global for the rule."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Why this exemption exists."
+        },
+        "expires_at": {
+          "type": "string",
+          "description": "YYYY-MM-DD date after which the entry stops exempting (re-checks block again), or 'never'."
+        },
+        "owner": {
+          "type": "string",
+          "description": "Who is responsible for resolving or renewing this entry."
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

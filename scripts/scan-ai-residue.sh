@@ -19,8 +19,62 @@ MODE="${1:-all}"
 ERROR_COUNT=0
 WARN_COUNT=0
 
-error() { printf "[ERROR] %s - %s\n" "$1" "$2"; ERROR_COUNT=$((ERROR_COUNT + 1)); }
-warn() { printf "[WARN] %s - %s\n" "$1" "$2"; WARN_COUNT=$((WARN_COUNT + 1)); }
+# ---------- 豁免清单（ADR 017，见 scripts/ARCHITECTURE_ALLOWLIST.json） ----------
+# 各 check_* 函数开头设置 CURRENT_RULE；命中豁免时不计入 ERROR/WARN，改记 [EXEMPT]。
+CURRENT_RULE=""
+EXEMPT_COUNT=0
+EXEMPT_ID=""
+ALLOWLIST_ROWS=""
+if command -v node >/dev/null 2>&1; then
+  ALLOWLIST_ROWS="$(node scripts/lib/allowlist.mjs list-active 2>/dev/null || true)"
+fi
+
+is_exempt() {
+  local rule="$1" file="$2" msg="$3"
+  if [ -z "$rule" ] || [ -z "$ALLOWLIST_ROWS" ]; then
+    return 1
+  fi
+  local hay="$file $msg"
+  local r paths pat id p found
+  while IFS=$'\x1f' read -r r paths pat id; do
+    [ "$r" = "$rule" ] || continue
+    if [ -n "$paths" ]; then
+      found=0
+      local oldifs="$IFS"
+      IFS=','
+      for p in $paths; do
+        case "$file" in *"$p"*) found=1 ;; esac
+      done
+      IFS="$oldifs"
+      [ "$found" -eq 1 ] || continue
+    fi
+    if [ -n "$pat" ]; then
+      printf '%s\n' "$hay" | grep -qiF -- "$pat" || continue
+    fi
+    EXEMPT_ID="$id"
+    return 0
+  done <<< "$ALLOWLIST_ROWS"
+  return 1
+}
+
+error() {
+  if is_exempt "$CURRENT_RULE" "$1" "$2"; then
+    printf "[EXEMPT] %s - %s (豁免: %s)\n" "$1" "$2" "$EXEMPT_ID"
+    EXEMPT_COUNT=$((EXEMPT_COUNT + 1))
+    return
+  fi
+  printf "[ERROR] %s - %s\n" "$1" "$2"
+  ERROR_COUNT=$((ERROR_COUNT + 1))
+}
+warn() {
+  if is_exempt "$CURRENT_RULE" "$1" "$2"; then
+    printf "[EXEMPT] %s - %s (豁免: %s)\n" "$1" "$2" "$EXEMPT_ID"
+    EXEMPT_COUNT=$((EXEMPT_COUNT + 1))
+    return
+  fi
+  printf "[WARN] %s - %s\n" "$1" "$2"
+  WARN_COUNT=$((WARN_COUNT + 1))
+}
 
 if [ "$MODE" = "--staged" ]; then
   TS_FILES="$(git diff --cached --name-only --diff-filter=ACM -- '*.ts' '*.tsx')"
@@ -44,6 +98,7 @@ strip_lineno() { echo "$1" | sed 's/^[0-9]*: *//'; }
 
 # 1. 无类型 any 泄漏
 check_any() {
+  CURRENT_RULE="residue-any"
   grep -HnE ': *any\b|\bas any\b|<any>' $FILES 2>/dev/null > "$MATCH_FILE"
   while IFS= read -r match; do
     [ -z "$match" ] && continue
@@ -56,6 +111,7 @@ check_any
 
 # 2. 魔法数字（非 0/1/2 且非常量上下文；跳过 tsx 样式类、端口声明、mock 数据、描述文本中的数字）
 check_magic_numbers() {
+  CURRENT_RULE="residue-magic-number"
   grep -HnE '[^0-9.](3|[4-9]|[1-9][0-9]+)[^0-9]' $FILES 2>/dev/null > "$MATCH_FILE"
   while IFS= read -r match; do
     [ -z "$match" ] && continue
@@ -82,6 +138,7 @@ check_magic_numbers
 
 # 3. 注释只写"做了什么"（以设置/调用/赋值/打印开头且未解释为什么）
 check_comment_quality() {
+  CURRENT_RULE="residue-comment-quality"
   grep -HnE '^\s*//\s*(设置|调用|赋值|打印|创建|删除)\s' $FILES 2>/dev/null > "$MATCH_FILE"
   while IFS= read -r match; do
     [ -z "$match" ] && continue
@@ -94,6 +151,7 @@ check_comment_quality
 
 # 4. 无意义命名（仅占位符 a/b/tmp/xxx/yyy，data/res 为通用合法名）
 check_naming() {
+  CURRENT_RULE="residue-naming"
   grep -HnE '\b(a|b|tmp|xxx|yyy)\b\s*[:=]' $FILES 2>/dev/null > "$MATCH_FILE"
   while IFS= read -r match; do
     [ -z "$match" ] && continue
@@ -106,6 +164,7 @@ check_naming
 
 # 5. TODO/FIXME 无责任人
 check_todo() {
+  CURRENT_RULE="residue-todo"
   grep -HnE 'TODO|FIXME' $FILES 2>/dev/null > "$MATCH_FILE"
   while IFS= read -r match; do
     [ -z "$match" ] && continue
@@ -121,6 +180,7 @@ check_todo
 
 # 6. 重复代码块（同文件 ≥4 处相似行块，跳过测试文件、mock 数据、Prisma include、装饰器、CSS类名）
 check_duplicate_blocks() {
+  CURRENT_RULE="residue-duplicate"
   awk '
     length($0) > 0 {
       line = $0
@@ -153,6 +213,7 @@ check_duplicate_blocks
 
 # 7. console.log 残留（非入口文件）
 check_console_log() {
+  CURRENT_RULE="residue-console-log"
   grep -HnE 'console\.log' $FILES 2>/dev/null > "$MATCH_FILE"
   while IFS= read -r match; do
     [ -z "$match" ] && continue
@@ -167,6 +228,7 @@ check_console_log
 
 # 8. 空 catch 吞异常
 check_empty_catch() {
+  CURRENT_RULE="residue-empty-catch"
   grep -HnE 'catch\s*(\([^)]*\))?\s*\{\s*\}' $FILES 2>/dev/null > "$MATCH_FILE"
   while IFS= read -r match; do
     [ -z "$match" ] && continue
@@ -178,6 +240,7 @@ check_empty_catch
 
 # 9. 未校验外部输入（直接使用 req.body/query/params 未过 DTO）
 check_unvalidated_input() {
+  CURRENT_RULE="residue-unvalidated-input"
   grep -HnE '@Body\(\)' $FILES 2>/dev/null > "$MATCH_FILE"
   while IFS= read -r match; do
     [ -z "$match" ] && continue
@@ -199,6 +262,7 @@ check_unvalidated_input
 # 实现走 scripts/lib/find-emoji.mjs：grep -P 在 macOS BSD grep 与 Alpine BusyBox grep 上均不受支持，
 # 原先配 2>/dev/null 会让本检查静默失效（本地与 CI 都测不出 emoji）。
 check_emoji() {
+  CURRENT_RULE="residue-emoji"
   if ! command -v node >/dev/null 2>&1; then
     error "scripts/lib/find-emoji.mjs" "node 不可用，emoji 检查无法执行，不得静默跳过"
     return
@@ -216,7 +280,7 @@ check_emoji
 # 11. UI 组件库交叉导入检查已移出本脚本
 # 该规则属前端 UI 规范，唯一实现收敛到 check-frontend-rules.sh 第 2 条，避免两处实现漂移。
 
-echo "scan-ai-residue.sh: ERROR=$ERROR_COUNT WARN=$WARN_COUNT"
+echo "scan-ai-residue.sh: ERROR=$ERROR_COUNT WARN=$WARN_COUNT EXEMPT=$EXEMPT_COUNT"
 if [ "$ERROR_COUNT" -gt 0 ] || [ "$WARN_COUNT" -gt 0 ]; then
   echo "scan-ai-residue.sh: ERROR/WARN 均阻断，请修复后重试"
   exit 1

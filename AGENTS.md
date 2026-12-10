@@ -20,10 +20,11 @@ pnpm stats:check      # 使用统计埋点接入（三端 UsageTracker 挂载 + 
 pnpm test             # 单元测试
 pnpm state:update     # 重新生成 PROJECT_STATE.md 自动段（改代码后必须跑）
 pnpm business:update  # 更新 business-snapshot.md 最近更新记录（改业务需求/计划后必须跑，可带摘要）
-pnpm verify:quick     # = typecheck → lint → format:check → arch:check → docker:check → doc:check → doc:links
-                      #   → business:check → scan-ai-residue → feature:check → frontend:check → backend:check
-                      #   → stats:check → test
-pnpm verify:full      # = verify:quick + smoke
+pnpm verify:quick     # 快速全量检查；检查清单唯一来源 = scripts/verify.sh --quick
+                      #   （typecheck → lint → format → arch → docker → doc → doc-links → business
+                      #    → 残渣 → feature → frontend → backend → stats → allowlist 过期 → test）
+pnpm verify:full      # = verify:quick + smoke（scripts/verify.sh --full）
+pnpm verify:json      # 同 verify:quick，JSON 输出供 agent 解析（scripts/verify.sh --quick --json）
 ```
 
 阶段验收/提交前：`pnpm verify:quick` 必须通过，任何一步失败即为阻断。`verify:quick` 是唯一权威入口——
@@ -95,7 +96,8 @@ apps/cron-service/src/modules/<feature>/   同上
 | check-docker-coverage.sh       | Docker 构建依赖清单检查：`cd.yml` verify 容器必须 COPY 全部 workspace 包的 package.json；各 `apps/*/Dockerfile` 必须 COPY 且构建其声明的 `@owl/*` workspace 依赖（`pnpm docker:check`） |
 | smoke.sh                       | 冒烟验收（构建后启动心跳检查）                                                                                                                                                          |
 | release.sh                     | 版本发布（verify:quick → version bump → commit，失败自动回滚）                                                                                                                          |
-| verify.sh                      | 完整验证流水线聚合（typecheck → lint → format → arch → doc → doc-links → 残渣 → test）                                                                                                  |
+| verify.sh                      | 统一验证管道，**检查清单唯一来源**（`--quick` 快速全量 / `--full` +smoke / `--json` 机器可读；`package.json` 的 verify:* 只转发到本脚本）                                               |
+| ARCHITECTURE_ALLOWLIST.json    | 架构/残渣规则豁免清单（+ `scripts/lib/allowlist.mjs` 读取器）：每条豁免必须 `owner/reason/expires_at`，过期自动失效并阻断 verify（ADR 017）                                             |
 | update-state.sh                | 重新生成 `docs/PROJECT_STATE.md` 自动段（扫描源码，脚本管事实 / 人管"为什么"）                                                                                                          |
 | check-doc-freshness.sh         | 代码改动但状态文档未同步 → ERROR（`--staged` 用于 pre-commit 增量检查；版本 bump 豁免）                                                                                                 |
 | check-doc-links.mjs            | 文档本地引用死链检查（`docs/`、`scripts/`、根级 README/AGENTS；`pnpm doc:links`）                                                                                                       |
@@ -104,7 +106,7 @@ apps/cron-service/src/modules/<feature>/   同上
 
 新增扫描/校验脚本：必须加入 `package.json` 对应脚本、`verify:quick`、pre-commit/pre-push 与 CI 工作流，保持入口一致。
 
-跨脚本复用的检查实现放 `scripts/lib/`（如 `find-emoji.mjs`、`check-soft-delete-filter.mjs`），只被上述脚本调用，
+跨脚本复用的检查实现放 `scripts/lib/`（如 `find-emoji.mjs`、`allowlist.mjs`、`check-soft-delete-filter.mjs`），只被上述脚本调用，
 不单独作为门禁入口。**同一规则只允许一处实现**：已有的重复实现（1500 行、emoji、UI 库跨端、`any`）
 已各收敛到唯一条目，新增检查前先确认没有同类规则。
 
@@ -381,3 +383,14 @@ pnpm backend:check  # 后端规范检查
 > 完整清单含「人工评审项」见 `docs/backend-rules.md` 第九节。**schema 时间字段属性顺序不可调换**：
 > 必须写成 `createdAt DateTime @db.Timestamp(0) @default(now())`；写成 `@default(now()) @db.Timestamp(0)`
 > 会被字面模式匹配判为「缺少 createdAt」而阻断提交。
+
+## 十四、开发行为铁律
+
+以下规则约束**开发过程本身**，与机器门禁互补（门禁拦「形态」，铁律拦「过程」）；出处见 `docs/decisions/017-harness-quality-upgrades.md`。
+
+1. **验证在先，声明在后**：说「完成」前必须提供与变更风险相称的真实验证证据——至少 `pnpm verify:quick` 全绿；涉及 UI 须实跑页面并检查 console；涉及接口须真实请求验证。没有证据不算完成。
+2. **疑问先问**：对需求、边界、口径存在疑问或发现信息冲突时，先停下来问清楚，禁止自行假设后盲目动手。
+3. **最小可跑优先**：先跑通一个最小的端到端版本，再叠加复杂度；绝不为未完成的复杂度拆掉已能跑通的东西。
+4. **先翻已有依赖**：新增依赖或自研工具前，先查仓库已有依赖与 `packages/shared` 现有能力；无明确理由不引入新包、不重写现成功能。
+5. **不留向后兼容**：过时实现直接删除，不加兼容层、不写垫片、不留 fallback（数据层软删除与迁移按第五节规则执行，不在此列）。
+6. **童子军规则**：修改一处代码时顺手清理其周边明显的坏味道（死代码、无意义命名、失效注释），但不扩大到无关重构。
