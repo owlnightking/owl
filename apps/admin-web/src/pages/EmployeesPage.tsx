@@ -1,10 +1,11 @@
 /**
  * 员工档案 —— 按 apps/admin-web/src/pages/SampleListPage.tsx 的样板改造（规范见 docs/frontend-rules.md 第五节）。
  *
- * 本页是只读名单 + 行级「发放经验」，没有新增 / 编辑 / 删除接口，因此省略操作行（无「新增」与批量按钮）。
+ * 名单 + 行级操作：发放经验（grant）、档案详情（eye）、编辑档案（edit，权限 talent:employee:update）；
+ * 没有新增 / 删除接口，因此操作行只有「导出」（权限 talent:employee:export，二次确认后按当前筛选全量导出 CSV）。
  * 发放规则：每个自然年按当前职级经验上限的三成发一次，同一人同年不可重复，已发放的行按钮禁用。
- * 结构：标题区 → 筛选区（关键字 + 职级，搜索/重置贴最后一行最右）→ 列表区（Spin 点指示符、独立分页、
- * 左端固定「姓名」、右端固定「操作」、超长文本截断 + Tooltip）。
+ * 结构：标题区（右侧导出）→ 筛选区（关键字 + 职级，搜索/重置贴最后一行最右）→ 列表区（Spin 点指示符、独立分页、
+ * 左端固定「姓名」、右端固定「操作」、超长文本截断 + Tooltip）→ 档案详情/编辑右侧抽屉（EmployeeProfileDrawer）。
  */
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -19,11 +20,12 @@ import {
   Tag,
   Tooltip,
 } from "@arco-design/web-react";
-import { IconGift, IconRefresh, IconSearch } from "@arco-design/web-react/icon";
+import { IconDownload, IconEdit, IconEye, IconGift, IconRefresh, IconSearch } from "@arco-design/web-react/icon";
 import type { ColumnProps } from "@arco-design/web-react/es/Table";
 import { GRADES } from "@owl/shared";
 import { get, post } from "../api/client";
 import { Can } from "../components/Can";
+import { EmployeeProfileDrawer, type ProfileDrawerMode } from "../components/EmployeeProfileDrawer";
 import { PersonName } from "../components/PersonName";
 
 interface EmployeeItem {
@@ -63,7 +65,7 @@ const EMPTY_FILTERS: EmployeeFilters = { keyword: "", grade: GRADE_ALL };
 const DEFAULT_PAGE_SIZE = 10;
 const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
 // 列宽合计（姓名 fixed left + 操作 fixed right）：超过容器宽度就横向滚动，两端列始终可见。增删列时同步这个值
-const TABLE_SCROLL_X = 1180;
+const TABLE_SCROLL_X = 1280;
 
 const GRADE_OPTIONS: { label: string; value: GradeFilter }[] = [
   { label: "全部职级", value: GRADE_ALL },
@@ -79,6 +81,9 @@ export function EmployeesPage() {
   // draft 是正在编辑的条件，applied 是点过「搜索」后真正生效的条件
   const [draft, setDraft] = useState<EmployeeFilters>(EMPTY_FILTERS);
   const [applied, setApplied] = useState<EmployeeFilters>(EMPTY_FILTERS);
+  // 档案抽屉：detail 只读 / edit 编辑本地扩展字段
+  const [drawerMode, setDrawerMode] = useState<ProfileDrawerMode | null>(null);
+  const [drawerEmployeeId, setDrawerEmployeeId] = useState<number | null>(null);
 
   const load = useCallback(async (currentPage: number, size: number, filters: EmployeeFilters) => {
     setLoading(true);
@@ -132,6 +137,36 @@ export function EmployeesPage() {
       }
     } catch (error) {
       Notification.error({ title: "失败", content: error instanceof Error ? error.message : "发放失败" });
+    }
+  };
+
+  const openDrawer = (mode: ProfileDrawerMode, record: EmployeeItem) => {
+    setDrawerMode(mode);
+    setDrawerEmployeeId(record.id);
+  };
+
+  const closeDrawer = () => {
+    setDrawerMode(null);
+    setDrawerEmployeeId(null);
+  };
+
+  /** 按当前筛选条件请求后端 CSV，转 Blob 下载（含 BOM，Excel 直接打开不乱码） */
+  const exportProfiles = async () => {
+    try {
+      const result = await get<{ filename: string; content: string }>("/talent/employees/export", {
+        keyword: applied.keyword || undefined,
+        grade: applied.grade || undefined,
+      });
+      const blob = new Blob([result.content], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = result.filename;
+      link.click();
+      URL.revokeObjectURL(url);
+      Notification.success({ title: "成功", content: `已导出 ${result.filename}` });
+    } catch (error) {
+      Notification.error({ title: "失败", content: error instanceof Error ? error.message : "导出失败" });
     }
   };
 
@@ -189,34 +224,57 @@ export function EmployeesPage() {
       title: "操作",
       dataIndex: "actions",
       fixed: "right" as const,
-      width: 130,
+      width: 170,
       render: (_: unknown, record: EmployeeItem) => (
-        <Can permission="talent:employee:grant" fallback={<span className="text-gray-400">-</span>}>
-          {record.grantedThisYear ? (
-            <Tooltip content={`${new Date().getFullYear()} 年度已发放`}>
-              <span className="text-gray-400">已发放</span>
+        <span className="flex items-center gap-1">
+          <Tooltip content="档案详情">
+            <Button type="text" icon={<IconEye />} onClick={() => openDrawer("detail", record)} />
+          </Tooltip>
+          <Can permission="talent:employee:update" fallback={<span />}>
+            <Tooltip content="编辑档案">
+              <Button type="text" icon={<IconEdit />} onClick={() => openDrawer("edit", record)} />
             </Tooltip>
-          ) : (
-            <Tooltip content="发放经验">
-              <Popconfirm
-                className="w-72"
-                title={`给 ${record.name}（${record.grade}）发放本年度经验？发放后同年不可重复。`}
-                onOk={() => grantExp(record)}
-              >
-                <Button type="text" status="success" icon={<IconGift />} />
-              </Popconfirm>
-            </Tooltip>
-          )}
-        </Can>
+          </Can>
+          <Can permission="talent:employee:grant" fallback={<span className="text-gray-400">-</span>}>
+            {record.grantedThisYear ? (
+              <Tooltip content={`${new Date().getFullYear()} 年度已发放`}>
+                <span className="text-gray-400">已发放</span>
+              </Tooltip>
+            ) : (
+              <Tooltip content="发放经验">
+                <Popconfirm
+                  className="w-72"
+                  title={`给 ${record.name}（${record.grade}）发放本年度经验？发放后同年不可重复。`}
+                  onOk={() => grantExp(record)}
+                >
+                  <Button type="text" status="success" icon={<IconGift />} />
+                </Popconfirm>
+              </Tooltip>
+            )}
+          </Can>
+        </span>
       ),
     },
   ];
 
   return (
     <div className="flex flex-col gap-4">
-      {/* 1. 页面标题区 */}
+      {/* 1. 页面标题区：右侧为全量导出（按当前筛选，二次确认） */}
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold text-gray-800">员工档案</h1>
+        <Can permission="talent:employee:export">
+          <Popconfirm
+            className="w-64"
+            title="确认导出当前筛选条件下的全部员工档案？"
+            onOk={() => {
+              void exportProfiles();
+            }}
+          >
+            <Tooltip content="导出档案">
+              <Button icon={<IconDownload />} />
+            </Tooltip>
+          </Popconfirm>
+        </Can>
       </div>
 
       {/* 2. 筛选区：条件网格 + 搜索/重置贴最后一行最右 */}
@@ -270,6 +328,17 @@ export function EmployeesPage() {
           />
         </div>
       </div>
+
+      {/* 档案详情 / 编辑右侧抽屉 */}
+      <EmployeeProfileDrawer
+        visible={drawerMode !== null}
+        mode={drawerMode ?? "detail"}
+        employeeId={drawerEmployeeId}
+        onClose={closeDrawer}
+        onSaved={() => {
+          void load(page, pageSize, applied);
+        }}
+      />
     </div>
   );
 }

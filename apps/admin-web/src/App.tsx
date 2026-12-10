@@ -24,6 +24,11 @@ import { SampleListPage } from "./pages/SampleListPage";
 import { ExchangeRatesPage } from "./pages/ExchangeRatesPage";
 import { PromotionsPage } from "./pages/PromotionsPage";
 import { EmployeesPage } from "./pages/EmployeesPage";
+import { TransfersPage } from "./pages/TransfersPage";
+import { RecruitRequirementsPage } from "./pages/RecruitRequirementsPage";
+import { CandidatesPage } from "./pages/CandidatesPage";
+import { AttendancePage } from "./pages/AttendancePage";
+import { PerformancePage } from "./pages/PerformancePage";
 import { AnnouncementsPage } from "./pages/AnnouncementsPage";
 import { AnnouncementEditorPage } from "./pages/AnnouncementEditorPage";
 import { AnnouncementPreviewPage } from "./pages/AnnouncementPreviewPage";
@@ -46,6 +51,11 @@ const MID_ROUTE_DEFS: GuardedRouteDef[] = [
   { path: "/recognition/products", permission: "recognition:product:read", element: <ProductsPage /> },
   { path: "/talent/promotions", permission: "talent:promotion:read", element: <PromotionsPage /> },
   { path: "/talent/employees", permission: "talent:employee:read", element: <EmployeesPage /> },
+  { path: "/talent/recruit-requirements", permission: "talent:recruit:read", element: <RecruitRequirementsPage /> },
+  { path: "/talent/candidates", permission: "talent:candidate:read", element: <CandidatesPage /> },
+  { path: "/talent/attendance", permission: "talent:attendance:read", element: <AttendancePage /> },
+  { path: "/talent/performance", permission: "talent:performance:read", element: <PerformancePage /> },
+  { path: "/talent/transfers", permission: "talent:transfer:read", element: <TransfersPage /> },
   { path: "/talent/announcements", permission: "talent:announcement:read", element: <AnnouncementsPage /> },
   {
     path: "/talent/announcements/new",

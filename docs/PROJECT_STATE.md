@@ -9,7 +9,7 @@
 - 实施顺序（ADR 013，唯一排期事实源 `docs/implementation-plan.md`）：**P1 系统基座 → P2 人才中心 → P3 财务一期 → P4 业务链路跑通**；SaaS 后置。
 - 当前目标：**P1-1 权限码表统一 + 角色授权**（实施中）。P1 其余批次：组织同步修正、登录兜底、审批记录同步、编号/导出/字典/审计小件。
 - 已完成历史基线：Phase 0 工程护栏与 CI/CD；Phase 1 飞书 OAuth + JWT 双 token；S0 支撑域底座（Prisma 单例 / system-config / permission / notification / file / 二级菜单 / mock 登录）；S1 认可中心闭环（Badge/Recognition/Coin/Stamina/Product/Exchange）；B1 付费知识 md 文档库；M0-v1 产品线骨架（IPD 五期 + SPU/SKU + GTM/ISC/VOC + 汇率）；T1 晋升与职级经验（人才中心 P2-0，提前实施，ADR 015）。
-- P2 人才中心：**晋升与职级经验（P2-0）已完成**（人才中心菜单 / 人员晋升 / 员工档案 / 工作台首页个人信息），其余批次未开始；P3 财务一期 / P4 业务链路：未开始，范围见 implementation-plan。
+- P2 人才中心：**P2-0/1/2/3/4/6 已完成**——晋升与职级经验、员工档案（扩展字段 + CSV 导出 + 合同续签提醒 cron）、异动记录、招聘面试（需求/候选人/面试/Offer/入职联动异动）、考勤（日历/假期额度/请假加班出差/月度表生成确认锁定）、绩效与奖惩（三档 + 季度自动补 B cron）。剩余 P2-5 薪酬（待薪资口径）、P2-7 员工自助收口、P2-8 推财务接口，见 implementation-plan；P3 财务一期 / P4 业务链路：未开始。
 - 部署：K3s 已部署；mobile-web（飞书 OAuth，k8s NodePort 9263）已上线但页面全 mock。
 - CI/CD：CD 为 main push 触发（paths 命中 package.json + 版本门禁），`v*` tag 仅作版本标记。
 
@@ -75,7 +75,7 @@
 | role          | 1   | 1   | 1     | 2    | ✅ 完整 |
 | system-config | 1   | 1   | 1     | 2    | ✅ 完整 |
 | system-log    | 1   | 1   | 1     | 2    | ✅ 完整 |
-| talent        | 2   | 2   | 2     | 3    | ✅ 完整 |
+| talent        | 11  | 8   | 7     | 14   | ✅ 完整 |
 | usage-stats   | 1   | 2   | 1     | 2    | ✅ 完整 |
 | user          | 1   | 1   | 1     | 2    | ✅ 完整 |
 | user-group    | 1   | 1   | 1     | 2    | ✅ 完整 |
@@ -167,6 +167,18 @@
 | ShipmentOrder        |      |
 | VocTicket            |      |
 | ExchangeRate         |      |
+| EmployeeTransfer     |      |
+| RecruitRequirement   |      |
+| Candidate            |      |
+| InterviewRound       |      |
+| JobOffer             |      |
+| WorkCalendar         |      |
+| LeaveType            |      |
+| LeaveQuota           |      |
+| AttendanceRequest    |      |
+| MonthlyAttendance    |      |
+| PerformanceRating    |      |
+| RewardPunishment     |      |
 
 <!-- AUTO-MODELS-END -->
 
@@ -204,6 +216,11 @@
 | 20261202000000_lowercase_scheduler_run_status        |      |
 | 20261210000000_sync_historical_db_push_columns       |      |
 | 20261210034543_add_employee_profile_fields           |      |
+| 20261210094320_add_employee_transfer                 |      |
+| 20261210094745_add_recruit_tables                    |      |
+| 20261210095215_add_attendance_tables                 |      |
+| 20261210095345_add_monthly_attendance_user_relation  |      |
+| 20261210095935_add_performance_reward_tables         |      |
 
 <!-- AUTO-MIGRATIONS-END -->
 
@@ -213,10 +230,10 @@
 
 | 目录                | spec 数量 |
 | ------------------- | --------- |
-| apps/api-service    | 13        |
-| apps/cron-service   | 2         |
+| apps/api-service    | 18        |
+| apps/cron-service   | 4         |
 | packages/permission | 1         |
-| **合计**            | **16**    |
+| **合计**            | **23**    |
 
 <!-- AUTO-TESTS-END -->
 
@@ -316,11 +333,26 @@
 | role          | Get    | /api/roles/options                                            |
 | system-config | Get    | /api/system-config/:id                                        |
 | system-log    | Get    | /api/system-logs                                              |
+| talent        | Get    | /api/talent/attendance-requests                               |
+| talent        | Get    | /api/talent/candidates                                        |
+| talent        | Get    | /api/talent/candidates/:id                                    |
 | talent        | Get    | /api/talent/employees                                         |
+| talent        | Get    | /api/talent/employees/:id                                     |
+| talent        | Get    | /api/talent/employees/export                                  |
 | talent        | Get    | /api/talent/grades                                            |
+| talent        | Get    | /api/talent/leave-quotas                                      |
+| talent        | Get    | /api/talent/leave-types                                       |
+| talent        | Get    | /api/talent/monthly-attendance                                |
 | talent        | Get    | /api/talent/my-grade                                          |
+| talent        | Get    | /api/talent/performance-ratings                               |
 | talent        | Get    | /api/talent/promotions                                        |
 | talent        | Get    | /api/talent/promotions/:id                                    |
+| talent        | Get    | /api/talent/recruit-requirements                              |
+| talent        | Get    | /api/talent/recruit-requirements/:id                          |
+| talent        | Get    | /api/talent/rewards-punishments                               |
+| talent        | Get    | /api/talent/transfers                                         |
+| talent        | Get    | /api/talent/transfers/by-user/:userId                         |
+| talent        | Get    | /api/talent/work-calendar                                     |
 | usage-stats   | Get    | /api/usage-stats/overview                                     |
 | user          | Get    | /api/users                                                    |
 | user          | Get    | /api/users/groups                                             |
@@ -364,8 +396,21 @@
 | recognition   | Post   | /api/recognition/exchange/orders                              |
 | recognition   | Post   | /api/recognition/products                                     |
 | role          | Post   | /api/roles                                                    |
+| talent        | Post   | /api/talent/attendance-requests                               |
+| talent        | Post   | /api/talent/candidates                                        |
+| talent        | Post   | /api/talent/candidates/:id/offers                             |
+| talent        | Post   | /api/talent/candidates/:id/onboard                            |
+| talent        | Post   | /api/talent/candidates/:id/rounds                             |
 | talent        | Post   | /api/talent/employees/:id/grant-exp                           |
+| talent        | Post   | /api/talent/leave-quotas                                      |
+| talent        | Post   | /api/talent/leave-types                                       |
+| talent        | Post   | /api/talent/monthly-attendance/generate                       |
+| talent        | Post   | /api/talent/performance-ratings                               |
+| talent        | Post   | /api/talent/performance-ratings/generate                      |
 | talent        | Post   | /api/talent/promotions                                        |
+| talent        | Post   | /api/talent/recruit-requirements                              |
+| talent        | Post   | /api/talent/rewards-punishments                               |
+| talent        | Post   | /api/talent/transfers                                         |
 | usage-stats   | Post   | /api/usage-events                                             |
 | user-group    | Post   | /api/user-groups                                              |
 | voc           | Post   | /api/voc/tickets                                              |
@@ -406,8 +451,17 @@
 | role          | Put    | /api/roles/:id                                                |
 | role          | Put    | /api/roles/:id/groups                                         |
 | system-config | Put    | /api/system-config/:id                                        |
+| talent        | Put    | /api/talent/attendance-requests/:id/decide                    |
+| talent        | Put    | /api/talent/candidates/:id                                    |
+| talent        | Put    | /api/talent/candidates/:id/rounds/:roundId                    |
+| talent        | Put    | /api/talent/employees/:id/profile                             |
+| talent        | Put    | /api/talent/leave-types/:id                                   |
+| talent        | Put    | /api/talent/monthly-attendance/:id/confirm                    |
+| talent        | Put    | /api/talent/monthly-attendance/:id/lock                       |
 | talent        | Put    | /api/talent/promotions/:id/approve                            |
 | talent        | Put    | /api/talent/promotions/:id/defense                            |
+| talent        | Put    | /api/talent/recruit-requirements/:id                          |
+| talent        | Put    | /api/talent/work-calendar/:date                               |
 | user          | Put    | /api/users/:id/status                                         |
 | user-group    | Put    | /api/user-groups/:id                                          |
 | user-group    | Put    | /api/user-groups/:id/members                                  |

@@ -32,3 +32,7 @@ export const JOB_STATUS = {
 export type JobStatus = (typeof JOB_STATUS)[keyof typeof JOB_STATUS];
 
 export * from "./grade";
+export * from "./transfer";
+export * from "./recruit";
+export * from "./attendance";
+export * from "./performance";

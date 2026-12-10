@@ -198,7 +198,55 @@ export const APP_ROUTES: AppRoutesConfig[] = [
             name: "员工档案",
             type: "page",
             path: "/talent/employees",
-            children: [{ code: "talent:employee:grant", name: "发放经验", type: "button" }],
+            children: [
+              { code: "talent:employee:grant", name: "发放经验", type: "button" },
+              { code: "talent:employee:update", name: "编辑档案", type: "button" },
+              { code: "talent:employee:export", name: "导出档案", type: "button" },
+            ],
+          },
+          {
+            code: "talent:recruit:read",
+            name: "招聘需求",
+            type: "page",
+            path: "/talent/recruit-requirements",
+            children: [
+              { code: "talent:recruit:create", name: "新建需求", type: "button" },
+              { code: "talent:recruit:update", name: "编辑需求", type: "button" },
+            ],
+          },
+          {
+            code: "talent:candidate:read",
+            name: "候选人",
+            type: "page",
+            path: "/talent/candidates",
+            children: [
+              { code: "talent:candidate:create", name: "新建候选人", type: "button" },
+              { code: "talent:candidate:update", name: "编辑/面试/Offer/入职", type: "button" },
+            ],
+          },
+          {
+            code: "talent:attendance:read",
+            name: "考勤",
+            type: "page",
+            path: "/talent/attendance",
+            children: [
+              { code: "talent:attendance:write", name: "登记/维护", type: "button" },
+              { code: "talent:attendance:approve", name: "审批/确认/锁定", type: "button" },
+            ],
+          },
+          {
+            code: "talent:performance:read",
+            name: "绩效与奖惩",
+            type: "page",
+            path: "/talent/performance",
+            children: [{ code: "talent:performance:write", name: "录入绩效/奖惩", type: "button" }],
+          },
+          {
+            code: "talent:transfer:read",
+            name: "异动记录",
+            type: "page",
+            path: "/talent/transfers",
+            children: [{ code: "talent:transfer:create", name: "新增异动", type: "button" }],
           },
           {
             code: "talent:announcement:read",

@@ -81,6 +81,11 @@ export const MID_SIDER_ITEMS: SiderItem[] = [
     children: [
       { key: "/talent/promotions", label: "人员晋升", permission: "talent:promotion:read" },
       { key: "/talent/employees", label: "员工档案", permission: "talent:employee:read" },
+      { key: "/talent/recruit-requirements", label: "招聘需求", permission: "talent:recruit:read" },
+      { key: "/talent/candidates", label: "候选人", permission: "talent:candidate:read" },
+      { key: "/talent/attendance", label: "考勤", permission: "talent:attendance:read" },
+      { key: "/talent/performance", label: "绩效与奖惩", permission: "talent:performance:read" },
+      { key: "/talent/transfers", label: "异动记录", permission: "talent:transfer:read" },
       { key: "/talent/announcements", label: "行政公告", permission: "talent:announcement:read" },
     ],
   },

@@ -346,6 +346,46 @@ async function seed() {
     },
   });
 
+  // 合同到期提醒（cron-service: talent:contract-reminder）
+  await prisma.schedulerConfig.upsert({
+    where: { name: "talent-contract-reminder" },
+    update: {},
+    create: {
+      name: "talent-contract-reminder",
+      area: "talent",
+      cron: "0 9 * * *",
+      queue: "default",
+      handler: "contract-reminder",
+      tags: ["talent"],
+      module: "contract-reminder",
+      env: "all",
+      retryPolicy: { maxRetries: 3 },
+      timeoutMs: 30_000,
+      enabled: true,
+      description: "每日检查员工合同到期日（前后 30 天窗口），向本人与系统管理员组写站内续签提醒",
+    },
+  });
+
+  // 绩效季度自动补档（cron-service: talent:performance-auto，季度首日 02:10 补上一季度）
+  await prisma.schedulerConfig.upsert({
+    where: { name: "talent-performance-auto" },
+    update: {},
+    create: {
+      name: "talent-performance-auto",
+      area: "talent",
+      cron: "10 2 1 1,4,7,10 *",
+      queue: "default",
+      handler: "performance-auto",
+      tags: ["talent"],
+      module: "performance-auto",
+      env: "all",
+      retryPolicy: { maxRetries: 3 },
+      timeoutMs: 60_000,
+      enabled: true,
+      description: "每季度首日给上一季度未录入绩效的在职人员补默认档 B（已录入跳过，可重复执行）",
+    },
+  });
+
   // 基线汇率（人工维护），保证首次使用折算可用；后续以 cron 抓取 + 人工校验为准
   const baselineRate = await prisma.exchangeRate.findFirst({
     where: { base: "CNY", quote: "USD", source: "manual", deletedAt: null },

@@ -77,6 +77,10 @@ model User {
   mdDocCollaborations MdDocCollaborator[]
   promotionApplications PromotionApplication[]
   expGrants        EmployeeExpGrant[]
+  transfers        EmployeeTransfer[]
+  monthlyAttendances MonthlyAttendance[]
+  performanceRatings PerformanceRating[]
+  rewardsPunishments RewardPunishment[]
   announcements    Announcement[] @relation("AnnouncementCreator")
 
   @@map("user")
@@ -1144,4 +1148,247 @@ model ExchangeRate {
 
   @@index([base, quote, effectiveDate])
   @@map("exchange_rate")
+}
+
+/// 人才中心 P2-3：员工异动记录（只增不改，按生效日追溯；原值→新值 + 审批单号快照）
+model EmployeeTransfer {
+  id          Int       @id @default(autoincrement())
+  userId      Int       @map("user_id")
+  type        String
+  fromValue   String    @map("from_value")
+  toValue     String    @map("to_value")
+  effectiveAt DateTime  @db.Timestamp(0) @map("effective_at")
+  approvalNo  String?   @map("approval_no")
+  remark      String?
+  operatorId  Int       @map("operator_id")
+  createdAt   DateTime  @db.Timestamp(0) @default(now()) @map("created_at")
+  updatedAt   DateTime  @db.Timestamp(0) @default(now()) @updatedAt @map("updated_at")
+  deletedAt   DateTime? @db.Timestamp(0) @map("deleted_at")
+  user        User      @relation(fields: [userId], references: [id])
+
+  @@index([userId, effectiveAt])
+  @@index([type, effectiveAt])
+  @@map("employee_transfer")
+}
+
+/// 人才中心：招聘需求（P2-2；部门名存快照，避免部门改名/合并后失真）
+model RecruitRequirement {
+  id             Int       @id @default(autoincrement())
+  title          String
+  departmentId   String?   @map("department_id")
+  departmentName String?   @map("department_name")
+  headcount      Int       @default(1)
+  requirement    String?
+  status         String    @default("open")
+  ownerId        Int?      @map("owner_id")
+  remark         String?
+  createdAt      DateTime  @db.Timestamp(0) @default(now()) @map("created_at")
+  updatedAt      DateTime  @db.Timestamp(0) @default(now()) @updatedAt @map("updated_at")
+  deletedAt      DateTime? @db.Timestamp(0) @map("deleted_at")
+  candidates     Candidate[]
+
+  @@index([status, createdAt])
+  @@map("recruit_requirement")
+}
+
+/// 人才中心：候选人（手机号唯一；状态机在 application 层校验）
+model Candidate {
+  id             Int       @id @default(autoincrement())
+  requirementId  Int?      @map("requirement_id")
+  name           String
+  mobile         String
+  email          String?
+  source         String?
+  status         String    @default("screening")
+  currentCompany String?   @map("current_company")
+  currentTitle   String?   @map("current_title")
+  expectedSalary Int?      @map("expected_salary")
+  ownerId        Int?      @map("owner_id")
+  userId         Int?      @map("user_id")
+  remark         String?
+  createdAt      DateTime  @db.Timestamp(0) @default(now()) @map("created_at")
+  updatedAt      DateTime  @db.Timestamp(0) @default(now()) @updatedAt @map("updated_at")
+  deletedAt      DateTime? @db.Timestamp(0) @map("deleted_at")
+  requirement    RecruitRequirement? @relation(fields: [requirementId], references: [id], onDelete: SetNull)
+  rounds         InterviewRound[]
+  offers         JobOffer[]
+
+  @@unique([mobile])
+  @@index([status, createdAt])
+  @@map("candidate")
+}
+
+/// 人才中心：面试轮次与评分
+model InterviewRound {
+  id              Int       @id @default(autoincrement())
+  candidateId     Int       @map("candidate_id")
+  roundNo         Int       @map("round_no")
+  interviewerId   Int?      @map("interviewer_id")
+  interviewerName String?   @map("interviewer_name")
+  scheduledAt     DateTime? @db.Timestamp(0) @map("scheduled_at")
+  result          String    @default("pending")
+  score           Int?
+  comment         String?
+  createdAt       DateTime  @db.Timestamp(0) @default(now()) @map("created_at")
+  updatedAt       DateTime  @db.Timestamp(0) @default(now()) @updatedAt @map("updated_at")
+  deletedAt       DateTime? @db.Timestamp(0) @map("deleted_at")
+  candidate       Candidate @relation(fields: [candidateId], references: [id])
+
+  @@index([candidateId, roundNo])
+  @@map("interview_round")
+}
+
+/// 人才中心：Offer（关联飞书审批单号）
+model JobOffer {
+  id                Int       @id @default(autoincrement())
+  candidateId       Int       @map("candidate_id")
+  title             String
+  salary            Int?
+  expectedOnboardAt DateTime? @db.Timestamp(0) @map("expected_onboard_at")
+  approvalNo        String?   @map("approval_no")
+  status            String    @default("draft")
+  remark            String?
+  createdAt         DateTime  @db.Timestamp(0) @default(now()) @map("created_at")
+  updatedAt         DateTime  @db.Timestamp(0) @default(now()) @updatedAt @map("updated_at")
+  deletedAt         DateTime? @db.Timestamp(0) @map("deleted_at")
+  candidate         Candidate @relation(fields: [candidateId], references: [id])
+
+  @@index([candidateId, status])
+  @@map("job_offer")
+}
+
+/// 人才中心：工作日历覆盖（默认周一至周五工作日；此表只登记例外日）
+model WorkCalendar {
+  id        Int       @id @default(autoincrement())
+  date      DateTime  @unique @db.Timestamp(0)
+  isWorkday Boolean   @default(true) @map("is_workday")
+  remark    String?
+  createdAt DateTime  @db.Timestamp(0) @default(now()) @map("created_at")
+  updatedAt DateTime  @db.Timestamp(0) @default(now()) @updatedAt @map("updated_at")
+  deletedAt DateTime? @db.Timestamp(0) @map("deleted_at")
+
+  @@map("work_calendar")
+}
+
+/// 人才中心：假期类型（年假/事假/病假…）
+model LeaveType {
+  id          Int       @id @default(autoincrement())
+  name        String    @unique
+  paid        Boolean   @default(true)
+  annualQuota Float     @default(0) @map("annual_quota")
+  remark      String?
+  createdAt   DateTime  @db.Timestamp(0) @default(now()) @map("created_at")
+  updatedAt   DateTime  @db.Timestamp(0) @default(now()) @updatedAt @map("updated_at")
+  deletedAt   DateTime? @db.Timestamp(0) @map("deleted_at")
+  quotas      LeaveQuota[]
+  requests    AttendanceRequest[]
+
+  @@map("leave_type")
+}
+
+/// 人才中心：员工年度假期额度（按人按类型按年）
+model LeaveQuota {
+  id          Int       @id @default(autoincrement())
+  userId      Int       @map("user_id")
+  leaveTypeId Int       @map("leave_type_id")
+  year        Int
+  totalDays   Float     @map("total_days")
+  createdAt   DateTime  @db.Timestamp(0) @default(now()) @map("created_at")
+  updatedAt   DateTime  @db.Timestamp(0) @default(now()) @updatedAt @map("updated_at")
+  deletedAt   DateTime? @db.Timestamp(0) @map("deleted_at")
+  leaveType   LeaveType @relation(fields: [leaveTypeId], references: [id])
+
+  @@unique([userId, leaveTypeId, year])
+  @@map("leave_quota")
+}
+
+/// 人才中心：请假 / 加班 / 出差申请（免打卡；上级在系统内审批）
+model AttendanceRequest {
+  id          Int       @id @default(autoincrement())
+  userId      Int       @map("user_id")
+  type        String
+  leaveTypeId Int?      @map("leave_type_id")
+  startAt     DateTime  @db.Timestamp(0) @map("start_at")
+  endAt       DateTime  @db.Timestamp(0) @map("end_at")
+  quantity    Float
+  reason      String?
+  status      String    @default("pending")
+  approverId  Int?      @map("approver_id")
+  approvedAt  DateTime? @db.Timestamp(0) @map("approved_at")
+  remark      String?
+  createdAt   DateTime  @db.Timestamp(0) @default(now()) @map("created_at")
+  updatedAt   DateTime  @db.Timestamp(0) @default(now()) @updatedAt @map("updated_at")
+  deletedAt   DateTime? @db.Timestamp(0) @map("deleted_at")
+  leaveType   LeaveType? @relation(fields: [leaveTypeId], references: [id], onDelete: SetNull)
+
+  @@index([userId, startAt])
+  @@index([status, startAt])
+  @@map("attendance_request")
+}
+
+/// 人才中心：月度考勤表（免打卡：只汇总请假/加班/出差；确认后锁定才可推财务）
+model MonthlyAttendance {
+  id            Int       @id @default(autoincrement())
+  userId        Int       @map("user_id")
+  year          Int
+  month         Int
+  workDays      Int       @map("work_days")
+  leaveDays     Float     @map("leave_days")
+  overtimeHours Float     @map("overtime_hours")
+  tripDays      Float     @map("trip_days")
+  absentDays    Float     @default(0) @map("absent_days")
+  status        String    @default("draft")
+  confirmedBy   Int?      @map("confirmed_by")
+  confirmedAt   DateTime? @db.Timestamp(0) @map("confirmed_at")
+  lockedBy      Int?      @map("locked_by")
+  lockedAt      DateTime? @db.Timestamp(0) @map("locked_at")
+  createdAt     DateTime  @db.Timestamp(0) @default(now()) @map("created_at")
+  updatedAt     DateTime  @db.Timestamp(0) @default(now()) @updatedAt @map("updated_at")
+  deletedAt     DateTime? @db.Timestamp(0) @map("deleted_at")
+
+  user          User      @relation(fields: [userId], references: [id])
+
+  @@unique([userId, year, month])
+  @@index([year, month, status])
+  @@map("monthly_attendance")
+}
+
+/// 人才中心：季度绩效三档（B+ / B / C）。改档走新记录：同人同季度取最新一条为生效档，历史不可改
+model PerformanceRating {
+  id            Int       @id @default(autoincrement())
+  userId        Int       @map("user_id")
+  year          Int
+  quarter       Int
+  grade         String
+  comment       String?
+  autoGenerated Boolean   @default(false) @map("auto_generated")
+  operatorId    Int?      @map("operator_id")
+  createdAt     DateTime  @db.Timestamp(0) @default(now()) @map("created_at")
+  updatedAt     DateTime  @db.Timestamp(0) @default(now()) @updatedAt @map("updated_at")
+  deletedAt     DateTime? @db.Timestamp(0) @map("deleted_at")
+  user          User      @relation(fields: [userId], references: [id])
+
+  @@index([year, quarter, userId])
+  @@map("performance_rating")
+}
+
+/// 人才中心：奖惩记录（金额/事由/审批单号）
+model RewardPunishment {
+  id         Int       @id @default(autoincrement())
+  userId     Int       @map("user_id")
+  type       String
+  amount     Int       @default(0)
+  reason     String
+  approvalNo String?   @map("approval_no")
+  occurredAt DateTime  @db.Timestamp(0) @map("occurred_at")
+  remark     String?
+  operatorId Int?      @map("operator_id")
+  createdAt  DateTime  @db.Timestamp(0) @default(now()) @map("created_at")
+  updatedAt  DateTime  @db.Timestamp(0) @default(now()) @updatedAt @map("updated_at")
+  deletedAt  DateTime? @db.Timestamp(0) @map("deleted_at")
+  user       User      @relation(fields: [userId], references: [id])
+
+  @@index([userId, occurredAt])
+  @@index([type, occurredAt])
+  @@map("reward_punishment")
 }
