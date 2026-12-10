@@ -360,7 +360,7 @@ export function HomePage() {
           </h2>
           <div className="min-h-0 flex-1 overflow-y-auto">
             <div className="grid grid-cols-5 gap-x-3 gap-y-14">
-              {APP_ROUTES.map((app) => {
+              {APP_ROUTES.filter((app) => app.app !== "home").map((app) => {
                 const allowed = hasAppAccess(permissions, app.app);
                 const colors = APP_COLORS[app.app] ?? { bg: "bg-gray-50", icon: "text-gray-500" };
                 return (
