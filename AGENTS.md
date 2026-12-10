@@ -30,6 +30,7 @@ pnpm verify:json      # 同 verify:quick，JSON 输出供 agent 解析（scripts
 阶段验收/提交前：`pnpm verify:quick` 必须通过，任何一步失败即为阻断。`verify:quick` 是唯一权威入口——
 不要只跑单个子命令就认为通过（历史上就出现过「单测失败但所有子检查全绿」的漏网）。
 各检查的范围、级别与**被拦后的修复对照**见 `docs/harness-guide.md`。
+编辑时另有即时快检（Claude Code PostToolUse hook，硬违规当场注入对话；见 `docs/harness-guide.md` 第二节）。
 
 ## 二、语言与风格约定
 
