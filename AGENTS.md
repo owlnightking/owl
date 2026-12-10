@@ -29,6 +29,7 @@ pnpm verify:json      # 同 verify:quick，JSON 输出供 agent 解析（scripts
 
 阶段验收/提交前：`pnpm verify:quick` 必须通过，任何一步失败即为阻断。`verify:quick` 是唯一权威入口——
 不要只跑单个子命令就认为通过（历史上就出现过「单测失败但所有子检查全绿」的漏网）。
+各检查的范围、级别与**被拦后的修复对照**见 `docs/harness-guide.md`。
 
 ## 二、语言与风格约定
 
@@ -103,6 +104,7 @@ apps/cron-service/src/modules/<feature>/   同上
 | check-doc-links.mjs            | 文档本地引用死链检查（`docs/`、`scripts/`、根级 README/AGENTS；`pnpm doc:links`）                                                                                                       |
 | update-business-snapshot.sh    | 更新 `docs/business-snapshot.md`「最近更新」段并格式化（业务需求/计划变化后运行）                                                                                                       |
 | check-business-freshness.sh    | 计划/决策文档改动但业务快照未同步 → ERROR（`--staged` 用于 pre-commit 增量检查）                                                                                                        |
+| hooks/post-edit-arch-check.sh  | 编辑时架构快检（Claude Code PostToolUse hook，注册于 `.claude/settings.json`；硬违规 exit 2 注入对话，软警告仅提示；见 `docs/harness-guide.md` 第二节）                                 |
 
 新增扫描/校验脚本：必须加入 `package.json` 对应脚本、`verify:quick`、pre-commit/pre-push 与 CI 工作流，保持入口一致。
 
@@ -146,7 +148,7 @@ apps/cron-service/src/modules/<feature>/   同上
    `check-doc-links.mjs` → `check-business-freshness.sh --staged`（计划/决策改动需同 commit 同步 `business-snapshot.md`）→
    `check-staged-feature-rules.sh` → `check-docker-coverage.sh` → `check-frontend-rules.sh` →
    `check-backend-rules.sh` → `check-stats-instrumentation.sh`。
-   pre-commit **不跑** lint / test，二者由 **pre-push** 的 `pnpm verify:quick` 全量执行。
+   pre-commit **不跑** lint / test，二者由 **pre-push** 的 `pnpm verify:quick` 全量执行。各步失败含义与修复对照见 `docs/harness-guide.md` 第三节。
 4. 提交信息遵循约定式提交 `feat/fix/refactor/chore/docs/test/...`。
 5. **发版（version bump）提交不带版本号**：`chore: bump <app> version`（单 app）或 `chore: bump frontend versions`（多前端一次提交）。禁止 `to 0.1.29` 这类带具体版本号的后缀。`release.sh` 会在 bump commit 后自动打版本 tag（`v<app>-<version>` 单 app / `v<version>` all）仅作版本标记；**CD 监听 main push 的 `package.json` 变化，由 `detect-release` 版本门禁决定是否部署（非版本变化自动跳过）**。
 6. **禁止在代码中硬编码密钥/口令**；统一走环境变量（.env*，不入库）。

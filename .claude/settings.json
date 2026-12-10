@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'cd \"$(git rev-parse --show-toplevel 2>/dev/null || echo .)\" && bash scripts/hooks/post-edit-arch-check.sh'",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
