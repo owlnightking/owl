@@ -189,6 +189,7 @@
 | 20260904040000_restore_sync_log                      |      |
 | 20260908000000_add_md_doc                            |      |
 | 20260920000000_add_audit_log_system_module           |      |
+| 20260920110000_recreate_legacy_recognition_tables    |      |
 | 20260920120000_int_id_and_soft_delete                |      |
 | 20260920120100_restore_converted_unique_indexes      |      |
 | 20260920130000_unify_timestamps                      |      |

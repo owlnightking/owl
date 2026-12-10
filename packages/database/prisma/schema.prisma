@@ -34,6 +34,24 @@ model User {
   grade          String       @default("G1")
   exp            Int          @default(0)
   promotionFailCount Int      @default(0) @map("promotion_fail_count")
+  // 人才中心 P2-1：员工档案本地扩展字段（飞书同步 payload 不含这些列，见 ADR 016）
+  idCard         String?      @map("id_card")
+  education      String?
+  school         String?
+  major          String?
+  emergencyContactName     String? @map("emergency_contact_name")
+  emergencyContactPhone    String? @map("emergency_contact_phone")
+  emergencyContactRelation String? @map("emergency_contact_relation")
+  bankName       String?      @map("bank_name")
+  bankAccount    String?      @map("bank_account")
+  socialInsuranceNo String?   @map("social_insurance_no")
+  housingFundNo  String?      @map("housing_fund_no")
+  contractType   String?      @map("contract_type")
+  contractNo     String?      @map("contract_no")
+  contractStartAt DateTime?   @db.Timestamp(0) @map("contract_start_at")
+  contractEndAt  DateTime?    @db.Timestamp(0) @map("contract_end_at")
+  workExperiences Json?       @map("work_experiences")
+  certificates   Json?
   departmentId   String?      @map("department_id")
   lastLoginAt    DateTime? @db.Timestamp(0)    @map("last_login_at")
   createdAt      DateTime @db.Timestamp(0)     @default(now()) @map("created_at")
