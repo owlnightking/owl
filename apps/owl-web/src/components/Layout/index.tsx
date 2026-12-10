@@ -37,7 +37,6 @@ function goToPortalHome() {
 }
 
 export const OWL_SIDER_ITEMS: SiderItem[] = [
-  { key: PORTAL_HOME_MENU_KEY, label: "首页", icon: <IconHome /> },
   { key: "/workbench", label: "工作台", icon: <IconHome />, permission: "owl:workbench:view" },
   { key: "/ipd", label: "IPD", icon: <IconEye />, permission: "ipd:product-line:read" },
   { key: "/gtm", label: "GTM", icon: <IconList />, permission: "gtm:campaign:read" },
