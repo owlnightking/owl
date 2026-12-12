@@ -291,6 +291,69 @@ export const APP_ROUTES: AppRoutesConfig[] = [
     nodes: [
       { code: "admin:sample-list:view", name: "样板页", type: "page", path: "/sample-list" },
       {
+        name: "财务中心",
+        type: "menu",
+        children: [
+          {
+            code: "finance:voucher:read",
+            name: "凭证管理",
+            type: "page",
+            path: "/finance/vouchers",
+            children: [
+              { code: "finance:voucher:write", name: "制单/编辑", type: "button" },
+              { code: "finance:voucher:audit", name: "审核/记账/红冲", type: "button" },
+            ],
+          },
+          {
+            code: "finance:account:read",
+            name: "科目表",
+            type: "page",
+            path: "/finance/accounts",
+            children: [{ code: "finance:account:write", name: "新增/编辑科目", type: "button" }],
+          },
+          {
+            code: "finance:template:read",
+            name: "凭证模板",
+            type: "page",
+            path: "/finance/voucher-templates",
+            children: [{ code: "finance:template:write", name: "维护模板", type: "button" }],
+          },
+          {
+            code: "finance:cashier:read",
+            name: "资金出纳",
+            type: "page",
+            path: "/finance/cashier",
+            children: [{ code: "finance:cashier:write", name: "账户/收付款/流水/票据", type: "button" }],
+          },
+          {
+            code: "finance:expense:read",
+            name: "报销与借款",
+            type: "page",
+            path: "/finance/expense",
+            children: [{ code: "finance:expense:write", name: "登记/审批/付款", type: "button" }],
+          },
+          {
+            code: "finance:ledger:read",
+            name: "账簿",
+            type: "page",
+            path: "/finance/ledger",
+          },
+          {
+            code: "finance:report:read",
+            name: "报表",
+            type: "page",
+            path: "/finance/reports",
+          },
+          {
+            code: "finance:opening:read",
+            name: "期初建账",
+            type: "page",
+            path: "/finance/opening",
+            children: [{ code: "finance:opening:write", name: "录入期初", type: "button" }],
+          },
+        ],
+      },
+      {
         name: "系统管理",
         type: "menu",
         children: [

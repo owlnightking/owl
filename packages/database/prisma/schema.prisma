@@ -1392,3 +1392,287 @@ model RewardPunishment {
   @@index([type, occurredAt])
   @@map("reward_punishment")
 }
+
+// ===================== 财务中心（P3 一期） =====================
+
+/// 财务：会计科目（小企业会计准则裁剪版；parentId 组成科目树，仅叶子可入账）
+model Account {
+  id        Int       @id @default(autoincrement())
+  code      String    @unique
+  name      String
+  parentId  Int?      @map("parent_id")
+  direction String
+  category  String
+  isLeaf    Boolean   @default(true) @map("is_leaf")
+  auxTypes  Json?     @map("aux_types")
+  enabled   Boolean   @default(true)
+  remark    String?
+  createdAt DateTime  @db.Timestamp(0) @default(now()) @map("created_at")
+  updatedAt DateTime  @db.Timestamp(0) @default(now()) @updatedAt @map("updated_at")
+  deletedAt DateTime? @db.Timestamp(0) @map("deleted_at")
+  parent    Account?  @relation("AccountTree", fields: [parentId], references: [id])
+  children  Account[] @relation("AccountTree")
+  voucherItems VoucherItem[]
+  templateItems VoucherTemplateItem[]
+  openingBalances OpeningBalance[]
+
+  @@index([parentId])
+  @@map("account")
+}
+
+/// 财务：凭证（手工 / 模板 / 报销 / 工资 / 期初；已记账只能红冲，红冲生成反向凭证）
+model Voucher {
+  id              Int       @id @default(autoincrement())
+  voucherNo       String    @unique @map("voucher_no")
+  voucherDate     DateTime  @db.Timestamp(0) @map("voucher_date")
+  period          String
+  status          String    @default("draft")
+  sourceType      String    @default("manual") @map("source_type")
+  sourceId        String?   @map("source_id")
+  preparedBy      Int?      @map("prepared_by")
+  auditedBy       Int?      @map("audited_by")
+  auditedAt       DateTime? @db.Timestamp(0) @map("audited_at")
+  postedBy        Int?      @map("posted_by")
+  postedAt        DateTime? @db.Timestamp(0) @map("posted_at")
+  reversedBy      Int?      @map("reversed_by")
+  reversedAt      DateTime? @db.Timestamp(0) @map("reversed_at")
+  reverseOfId     Int?      @map("reverse_of_id")
+  remark          String?
+  createdAt       DateTime  @db.Timestamp(0) @default(now()) @map("created_at")
+  updatedAt       DateTime  @db.Timestamp(0) @default(now()) @updatedAt @map("updated_at")
+  deletedAt       DateTime? @db.Timestamp(0) @map("deleted_at")
+  reverseOf       Voucher?  @relation("VoucherReversal", fields: [reverseOfId], references: [id])
+  reversals       Voucher[] @relation("VoucherReversal")
+  items           VoucherItem[]
+
+  @@index([period, status])
+  @@index([sourceType, sourceId])
+  @@map("voucher")
+}
+
+/// 财务：凭证分录（借贷必居其一；辅助核算存名称快照，避免后续改名失真）
+model VoucherItem {
+  id               Int       @id @default(autoincrement())
+  voucherId        Int       @map("voucher_id")
+  accountId        Int       @map("account_id")
+  summary          String
+  debitAmount      Decimal   @default(0) @map("debit_amount") @db.Decimal(18, 2)
+  creditAmount     Decimal   @default(0) @map("credit_amount") @db.Decimal(18, 2)
+  auxDepartmentName String?  @map("aux_department_name")
+  auxSupplierName  String?   @map("aux_supplier_name")
+  auxCustomerName  String?   @map("aux_customer_name")
+  auxEmployeeId    Int?      @map("aux_employee_id")
+  auxEmployeeName  String?   @map("aux_employee_name")
+  createdAt        DateTime  @db.Timestamp(0) @default(now()) @map("created_at")
+  updatedAt        DateTime  @db.Timestamp(0) @default(now()) @updatedAt @map("updated_at")
+  deletedAt        DateTime? @db.Timestamp(0) @map("deleted_at")
+  voucher          Voucher   @relation(fields: [voucherId], references: [id])
+  account          Account   @relation(fields: [accountId], references: [id])
+
+  @@index([voucherId])
+  @@index([accountId])
+  @@map("voucher_item")
+}
+
+/// 财务：凭证模板（固定科目与摘要，用模板制单时填金额）
+model VoucherTemplate {
+  id        Int       @id @default(autoincrement())
+  name      String    @unique
+  remark    String?
+  createdAt DateTime  @db.Timestamp(0) @default(now()) @map("created_at")
+  updatedAt DateTime  @db.Timestamp(0) @default(now()) @updatedAt @map("updated_at")
+  deletedAt DateTime? @db.Timestamp(0) @map("deleted_at")
+  items     VoucherTemplateItem[]
+
+  @@map("voucher_template")
+}
+
+/// 财务：凭证模板分录
+model VoucherTemplateItem {
+  id         Int            @id @default(autoincrement())
+  templateId Int            @map("template_id")
+  accountId  Int            @map("account_id")
+  summary    String
+  direction  String
+  createdAt  DateTime       @db.Timestamp(0) @default(now()) @map("created_at")
+  updatedAt  DateTime       @db.Timestamp(0) @default(now()) @updatedAt @map("updated_at")
+  deletedAt  DateTime?      @db.Timestamp(0) @map("deleted_at")
+  template   VoucherTemplate @relation(fields: [templateId], references: [id])
+  account    Account        @relation(fields: [accountId], references: [id])
+
+  @@index([templateId])
+  @@map("voucher_template_item")
+}
+
+/// 财务：期初余额（建账期录入，科目唯一；结账/报表以期初 + 已记账凭证计算）
+model OpeningBalance {
+  id           Int       @id @default(autoincrement())
+  accountId    Int       @map("account_id")
+  period       String
+  debitAmount  Decimal   @default(0) @map("debit_amount") @db.Decimal(18, 2)
+  creditAmount Decimal   @default(0) @map("credit_amount") @db.Decimal(18, 2)
+  remark       String?
+  createdAt    DateTime  @db.Timestamp(0) @default(now()) @map("created_at")
+  updatedAt    DateTime  @db.Timestamp(0) @default(now()) @updatedAt @map("updated_at")
+  deletedAt    DateTime? @db.Timestamp(0) @map("deleted_at")
+  account      Account   @relation(fields: [accountId], references: [id])
+
+  @@unique([accountId, period])
+  @@map("opening_balance")
+}
+
+/// 财务：资金账户（现金/银行/票据；minBalance 为现金红线）
+model BankAccount {
+  id          Int       @id @default(autoincrement())
+  name        String
+  type        String
+  accountNo   String?   @map("account_no")
+  bankName    String?   @map("bank_name")
+  minBalance  Decimal   @default(0) @map("min_balance") @db.Decimal(18, 2)
+  enabled     Boolean   @default(true)
+  remark      String?
+  createdAt   DateTime  @db.Timestamp(0) @default(now()) @map("created_at")
+  updatedAt   DateTime  @db.Timestamp(0) @default(now()) @updatedAt @map("updated_at")
+  deletedAt   DateTime? @db.Timestamp(0) @map("deleted_at")
+  payments    PaymentOrder[]
+  statements  BankStatement[]
+
+  @@map("bank_account")
+}
+
+/// 财务：收付款单（标记已付款必须填飞书审批单号）
+model PaymentOrder {
+  id           Int       @id @default(autoincrement())
+  direction    String
+  bankAccountId Int      @map("bank_account_id")
+  amount       Decimal   @db.Decimal(18, 2)
+  counterparty String?
+  summary      String
+  approvalNo   String?   @map("approval_no")
+  status       String    @default("pending")
+  paidAt       DateTime? @db.Timestamp(0) @map("paid_at")
+  occurredAt   DateTime  @db.Timestamp(0) @map("occurred_at")
+  remark       String?
+  operatorId   Int?      @map("operator_id")
+  createdAt    DateTime  @db.Timestamp(0) @default(now()) @map("created_at")
+  updatedAt    DateTime  @db.Timestamp(0) @default(now()) @updatedAt @map("updated_at")
+  deletedAt    DateTime? @db.Timestamp(0) @map("deleted_at")
+  bankAccount  BankAccount @relation(fields: [bankAccountId], references: [id])
+
+  @@index([status, occurredAt])
+  @@map("payment_order")
+}
+
+/// 财务：银行流水（导入；与收付款单按金额/日期匹配对账）
+model BankStatement {
+  id            Int       @id @default(autoincrement())
+  bankAccountId Int       @map("bank_account_id")
+  occurredAt    DateTime  @db.Timestamp(0) @map("occurred_at")
+  direction     String
+  amount        Decimal   @db.Decimal(18, 2)
+  counterparty  String?
+  summary       String?
+  matchedOrderId Int?     @map("matched_order_id")
+  matchedAt     DateTime? @db.Timestamp(0) @map("matched_at")
+  createdAt     DateTime  @db.Timestamp(0) @default(now()) @map("created_at")
+  updatedAt     DateTime  @db.Timestamp(0) @default(now()) @updatedAt @map("updated_at")
+  deletedAt     DateTime? @db.Timestamp(0) @map("deleted_at")
+  bankAccount   BankAccount @relation(fields: [bankAccountId], references: [id])
+
+  @@index([bankAccountId, occurredAt])
+  @@map("bank_statement")
+}
+
+/// 财务：票据（承兑汇票/支票等）
+model Bill {
+  id           Int       @id @default(autoincrement())
+  billNo       String    @unique @map("bill_no")
+  type         String
+  amount       Decimal   @db.Decimal(18, 2)
+  counterparty String?
+  dueAt        DateTime? @db.Timestamp(0) @map("due_at")
+  status       String    @default("holding")
+  remark       String?
+  operatorId   Int?      @map("operator_id")
+  createdAt    DateTime  @db.Timestamp(0) @default(now()) @map("created_at")
+  updatedAt    DateTime  @db.Timestamp(0) @default(now()) @updatedAt @map("updated_at")
+  deletedAt    DateTime? @db.Timestamp(0) @map("deleted_at")
+
+  @@index([status, dueAt])
+  @@map("bill")
+}
+
+/// 财务：报销单（手工登记为主；importSourceId 预留飞书审批实例导入对接，见 P3-3 口径）
+model ExpenseClaim {
+  id              Int       @id @default(autoincrement())
+  claimNo         String    @unique @map("claim_no")
+  userId          Int       @map("user_id")
+  accountId       Int       @map("account_id")
+  amount          Decimal   @db.Decimal(18, 2)
+  summary         String
+  status          String    @default("draft")
+  approvalNo      String?   @map("approval_no")
+  invoiceNos      Json?     @map("invoice_nos")
+  fileIds         Json?     @map("file_ids")
+  loanId          Int?      @map("loan_id")
+  loanWriteOff    Decimal   @default(0) @map("loan_write_off") @db.Decimal(18, 2)
+  paymentOrderId  Int?      @map("payment_order_id")
+  voucherId       Int?      @map("voucher_id")
+  importSourceId  String?   @map("import_source_id")
+  occurredAt      DateTime  @db.Timestamp(0) @map("occurred_at")
+  remark          String?
+  operatorId      Int?      @map("operator_id")
+  createdAt       DateTime  @db.Timestamp(0) @default(now()) @map("created_at")
+  updatedAt       DateTime  @db.Timestamp(0) @default(now()) @updatedAt @map("updated_at")
+  deletedAt       DateTime? @db.Timestamp(0) @map("deleted_at")
+
+  @@index([status, occurredAt])
+  @@map("expense_claim")
+}
+
+/// 财务：借款（报销核销：loan_write_off 累计核销额）
+model Loan {
+  id          Int       @id @default(autoincrement())
+  userId      Int       @map("user_id")
+  amount      Decimal   @db.Decimal(18, 2)
+  loanDate    DateTime  @db.Timestamp(0) @map("loan_date")
+  status      String    @default("outstanding")
+  writeOffAmount Decimal @default(0) @map("write_off_amount") @db.Decimal(18, 2)
+  approvalNo  String?   @map("approval_no")
+  remark      String?
+  operatorId  Int?      @map("operator_id")
+  createdAt   DateTime  @db.Timestamp(0) @default(now()) @map("created_at")
+  updatedAt   DateTime  @db.Timestamp(0) @default(now()) @updatedAt @map("updated_at")
+  deletedAt   DateTime? @db.Timestamp(0) @map("deleted_at")
+
+  @@index([userId, status])
+  @@map("loan")
+}
+
+/// 财务：工资入账汇总（P3-4 接收侧；period 唯一幂等，生成计提/发放/缴纳三张凭证）
+model PayrollPush {
+  id         Int       @id @default(autoincrement())
+  period     String    @unique
+  payload    Json
+  voucherIds Json?     @map("voucher_ids")
+  operatorId Int?      @map("operator_id")
+  createdAt  DateTime  @db.Timestamp(0) @default(now()) @map("created_at")
+  updatedAt  DateTime  @db.Timestamp(0) @default(now()) @updatedAt @map("updated_at")
+  deletedAt  DateTime? @db.Timestamp(0) @map("deleted_at")
+
+  @@map("payroll_push")
+}
+
+/// 财务：期末结账（P3-5；结账后期间内凭证不可再改）
+model PeriodClose {
+  id         Int       @id @default(autoincrement())
+  period     String    @unique
+  status     String    @default("open")
+  closedBy   Int?      @map("closed_by")
+  closedAt   DateTime? @db.Timestamp(0) @map("closed_at")
+  createdAt  DateTime  @db.Timestamp(0) @default(now()) @map("created_at")
+  updatedAt  DateTime  @db.Timestamp(0) @default(now()) @updatedAt @map("updated_at")
+  deletedAt  DateTime? @db.Timestamp(0) @map("deleted_at")
+
+  @@map("period_close")
+}

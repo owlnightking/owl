@@ -27,6 +27,7 @@ import { IscModule } from "./modules/isc/isc.module";
 import { VocModule } from "./modules/voc/voc.module";
 import { UsageStatsModule } from "./modules/usage-stats/usage-stats.module";
 import { TalentModule } from "./modules/talent/talent.module";
+import { FinanceModule } from "./modules/finance/finance.module";
 import { AnnouncementModule } from "./modules/announcement/announcement.module";
 
 @Module({
@@ -58,6 +59,7 @@ import { AnnouncementModule } from "./modules/announcement/announcement.module";
     VocModule,
     UsageStatsModule,
     TalentModule,
+    FinanceModule,
     AnnouncementModule,
   ],
   controllers: [HealthController],

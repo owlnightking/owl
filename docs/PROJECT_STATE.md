@@ -9,6 +9,7 @@
 - 实施顺序（ADR 013，唯一排期事实源 `docs/implementation-plan.md`）：**P1 系统基座 → P2 人才中心 → P3 财务一期 → P4 业务链路跑通**；SaaS 后置。
 - 当前目标：**P1-1 权限码表统一 + 角色授权**（实施中）。P1 其余批次：组织同步修正、登录兜底、审批记录同步、编号/导出/字典/审计小件。
 - 已完成历史基线：Phase 0 工程护栏与 CI/CD；Phase 1 飞书 OAuth + JWT 双 token；S0 支撑域底座（Prisma 单例 / system-config / permission / notification / file / 二级菜单 / mock 登录）；S1 认可中心闭环（Badge/Recognition/Coin/Stamina/Product/Exchange）；B1 付费知识 md 文档库；M0-v1 产品线骨架（IPD 五期 + SPU/SKU + GTM/ISC/VOC + 汇率）；T1 晋升与职级经验（人才中心 P2-0，提前实施，ADR 015）。
+- P3 财务一期：**P3-1/2/3/4/5 已完成**——记账内核（科目表种子/凭证制审记红冲/模板/账簿/三报表/期初）、资金出纳（账户/收付款/流水对账/票据/日报/日记账）、报销（手工+预留导入、借款核销、报销→付款→凭证）、工资入账（幂等接收+三凭证）、期末结账（勾稽校验+凭证锁定）。P2-5 薪酬仍待薪资口径；P2-7/8 收口项待办。
 - P2 人才中心：**P2-0/1/2/3/4/6 已完成**——晋升与职级经验、员工档案（扩展字段 + CSV 导出 + 合同续签提醒 cron）、异动记录、招聘面试（需求/候选人/面试/Offer/入职联动异动）、考勤（日历/假期额度/请假加班出差/月度表生成确认锁定）、绩效与奖惩（三档 + 季度自动补 B cron）。剩余 P2-5 薪酬（待薪资口径）、P2-7 员工自助收口、P2-8 推财务接口，见 implementation-plan；P3 财务一期 / P4 业务链路：未开始。
 - 部署：K3s 已部署；mobile-web（飞书 OAuth，k8s NodePort 9263）已上线但页面全 mock。
 - CI/CD：CD 为 main push 触发（paths 命中 package.json + 版本门禁），`v*` tag 仅作版本标记。
@@ -63,6 +64,7 @@
 | exchange-rate | 1   | 1   | 1     | 2    | ✅ 完整 |
 | field-config  | 1   | 1   | 1     | 2    | ✅ 完整 |
 | file          | 1   | 3   | 2     | 2    | ✅ 完整 |
+| finance       | 6   | 5   | 4     | 6    | ✅ 完整 |
 | gtm           | 1   | 1   | 1     | 2    | ✅ 完整 |
 | ipd           | 3   | 4   | 3     | 4    | ✅ 完整 |
 | isc           | 1   | 1   | 1     | 2    | ✅ 完整 |
@@ -179,6 +181,20 @@
 | MonthlyAttendance    |      |
 | PerformanceRating    |      |
 | RewardPunishment     |      |
+| Account              |      |
+| Voucher              |      |
+| VoucherItem          |      |
+| VoucherTemplate      |      |
+| VoucherTemplateItem  |      |
+| OpeningBalance       |      |
+| BankAccount          |      |
+| PaymentOrder         |      |
+| BankStatement        |      |
+| Bill                 |      |
+| ExpenseClaim         |      |
+| Loan                 |      |
+| PayrollPush          |      |
+| PeriodClose          |      |
 
 <!-- AUTO-MODELS-END -->
 
@@ -221,6 +237,10 @@
 | 20261210095215_add_attendance_tables                 |      |
 | 20261210095345_add_monthly_attendance_user_relation  |      |
 | 20261210095935_add_performance_reward_tables         |      |
+| 20261212135523_add_finance_accounting_tables         |      |
+| 20261212143043_add_cashier_tables                    |      |
+| 20261212143909_add_expense_loan_tables               |      |
+| 20261212144238_add_payroll_period_close_tables       |      |
 
 <!-- AUTO-MIGRATIONS-END -->
 
@@ -230,10 +250,10 @@
 
 | 目录                | spec 数量 |
 | ------------------- | --------- |
-| apps/api-service    | 18        |
+| apps/api-service    | 22        |
 | apps/cron-service   | 4         |
 | packages/permission | 1         |
-| **合计**            | **23**    |
+| **合计**            | **27**    |
 
 <!-- AUTO-TESTS-END -->
 
@@ -247,6 +267,7 @@
 | exchange-rate | Delete | /api/system/exchange-rates/:id                                |
 | field-config  | Delete | /api/field-config/:id                                         |
 | file          | Delete | /api/files/:id                                                |
+| finance       | Delete | /api/finance/voucher-templates/:id                            |
 | gtm           | Delete | /api/gtm/campaigns/:id                                        |
 | gtm           | Delete | /api/gtm/campaigns/:id                                        |
 | gtm           | Delete | /api/gtm/campaigns/:id                                        |
@@ -284,6 +305,26 @@
 | field-config  | Get    | /api/field-config/options                                     |
 | file          | Get    | /api/files                                                    |
 | file          | Get    | /api/files/:id                                                |
+| finance       | Get    | /api/finance/accounts                                         |
+| finance       | Get    | /api/finance/accounts/flat                                    |
+| finance       | Get    | /api/finance/bank-accounts                                    |
+| finance       | Get    | /api/finance/bank-statements                                  |
+| finance       | Get    | /api/finance/bills                                            |
+| finance       | Get    | /api/finance/cashier/daily-report                             |
+| finance       | Get    | /api/finance/cashier/journal                                  |
+| finance       | Get    | /api/finance/expense-claims                                   |
+| finance       | Get    | /api/finance/expense-claims/:id                               |
+| finance       | Get    | /api/finance/ledger/balances                                  |
+| finance       | Get    | /api/finance/ledger/detail                                    |
+| finance       | Get    | /api/finance/loans                                            |
+| finance       | Get    | /api/finance/opening-balances                                 |
+| finance       | Get    | /api/finance/payment-orders                                   |
+| finance       | Get    | /api/finance/payroll-pushes                                   |
+| finance       | Get    | /api/finance/period-close                                     |
+| finance       | Get    | /api/finance/reports                                          |
+| finance       | Get    | /api/finance/voucher-templates                                |
+| finance       | Get    | /api/finance/vouchers                                         |
+| finance       | Get    | /api/finance/vouchers/:id                                     |
 | gtm           | Get    | /api/gtm/campaigns                                            |
 | gtm           | Get    | /api/gtm/campaigns                                            |
 | gtm           | Get    | /api/gtm/campaigns                                            |
@@ -371,6 +412,27 @@
 | exchange-rate | Post   | /api/system/exchange-rates                                    |
 | field-config  | Post   | /api/field-config                                             |
 | file          | Post   | /api/files/upload                                             |
+| finance       | Post   | /api/finance/accounts                                         |
+| finance       | Post   | /api/finance/bank-accounts                                    |
+| finance       | Post   | /api/finance/bank-statements/auto-match                       |
+| finance       | Post   | /api/finance/bank-statements/import                           |
+| finance       | Post   | /api/finance/bills                                            |
+| finance       | Post   | /api/finance/expense-claims                                   |
+| finance       | Post   | /api/finance/expense-claims/:id/approve                       |
+| finance       | Post   | /api/finance/expense-claims/:id/pay                           |
+| finance       | Post   | /api/finance/expense-claims/:id/reject                        |
+| finance       | Post   | /api/finance/expense-claims/import                            |
+| finance       | Post   | /api/finance/loans                                            |
+| finance       | Post   | /api/finance/opening-balances                                 |
+| finance       | Post   | /api/finance/payment-orders                                   |
+| finance       | Post   | /api/finance/payment-orders/:id/paid                          |
+| finance       | Post   | /api/finance/payroll-pushes                                   |
+| finance       | Post   | /api/finance/period-close                                     |
+| finance       | Post   | /api/finance/voucher-templates                                |
+| finance       | Post   | /api/finance/vouchers                                         |
+| finance       | Post   | /api/finance/vouchers/:id/audit                               |
+| finance       | Post   | /api/finance/vouchers/:id/post                                |
+| finance       | Post   | /api/finance/vouchers/:id/reverse                             |
 | gtm           | Post   | /api/gtm/campaigns                                            |
 | gtm           | Post   | /api/gtm/campaigns/product-lines/:productLineId               |
 | gtm           | Post   | /api/gtm/campaigns/product-lines/:productLineId/feedbacks     |
@@ -417,6 +479,10 @@
 | announcement  | Put    | /api/announcements/:id                                        |
 | exchange-rate | Put    | /api/system/exchange-rates/:id                                |
 | field-config  | Put    | /api/field-config/:id                                         |
+| finance       | Put    | /api/finance/accounts/:id                                     |
+| finance       | Put    | /api/finance/bank-accounts/:id                                |
+| finance       | Put    | /api/finance/bills/:id/status                                 |
+| finance       | Put    | /api/finance/vouchers/:id                                     |
 | gtm           | Put    | /api/gtm/campaigns/:id                                        |
 | gtm           | Put    | /api/gtm/campaigns/:id                                        |
 | gtm           | Put    | /api/gtm/campaigns/:id                                        |

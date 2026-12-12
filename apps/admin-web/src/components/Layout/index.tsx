@@ -34,6 +34,21 @@ export const ADMIN_SIDER_ITEMS: SiderItem[] = [
   // 设计样张：新增列表页的模板，内置示例数据（见 docs/frontend-rules.md 第五节）
   { key: "/sample-list", label: "样板页", icon: <IconApps /> },
   {
+    key: "finance",
+    label: "财务中心",
+    icon: <IconSafe />,
+    children: [
+      { key: "/finance/vouchers", label: "凭证管理", permission: "finance:voucher:read" },
+      { key: "/finance/accounts", label: "科目表", permission: "finance:account:read" },
+      { key: "/finance/voucher-templates", label: "凭证模板", permission: "finance:template:read" },
+      { key: "/finance/cashier", label: "资金出纳", permission: "finance:cashier:read" },
+      { key: "/finance/expense", label: "报销与借款", permission: "finance:expense:read" },
+      { key: "/finance/ledger", label: "账簿", permission: "finance:ledger:read" },
+      { key: "/finance/reports", label: "报表", permission: "finance:report:read" },
+      { key: "/finance/opening", label: "期初建账", permission: "finance:opening:read" },
+    ],
+  },
+  {
     key: "system",
     label: "系统管理",
     icon: <IconSettings />,

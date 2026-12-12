@@ -1,5 +1,7 @@
 import { PrismaClient } from "../src/generated";
 import { PERMISSION_REGISTRY } from "@owl/permission";
+import { readFileSync } from "node:fs";
+import type { SeedAccount } from "./seed-account-chart";
 
 const prisma = new PrismaClient();
 
@@ -325,6 +327,27 @@ async function seed() {
     });
   }
   console.log("seed: coin & stamina accounts done");
+
+  // 财务科目表种子（小企业准则裁剪版；业务可在科目表页面继续调整）
+  const accountChart = JSON.parse(
+    readFileSync(new URL("./seed-account-chart.json", import.meta.url), "utf8")
+  ) as SeedAccount[];
+  for (const item of accountChart) {
+    await prisma.account.upsert({
+      where: { code: item.code },
+      update: { name: item.name, direction: item.direction, category: item.category, auxTypes: item.auxTypes ?? [] },
+      create: {
+        code: item.code,
+        name: item.name,
+        direction: item.direction,
+        category: item.category,
+        isLeaf: true,
+        auxTypes: item.auxTypes ?? [],
+        remark: item.remark ?? null,
+      },
+    });
+  }
+  console.log("seed: account chart done");
 
   // 汇率定时抓取任务配置（cron-service: exchange-rate:sync）
   await prisma.schedulerConfig.upsert({

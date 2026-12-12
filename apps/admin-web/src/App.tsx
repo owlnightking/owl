@@ -29,6 +29,14 @@ import { RecruitRequirementsPage } from "./pages/RecruitRequirementsPage";
 import { CandidatesPage } from "./pages/CandidatesPage";
 import { AttendancePage } from "./pages/AttendancePage";
 import { PerformancePage } from "./pages/PerformancePage";
+import { FinanceAccountsPage } from "./pages/FinanceAccountsPage";
+import { FinanceVouchersPage } from "./pages/FinanceVouchersPage";
+import { FinanceTemplatesPage } from "./pages/FinanceTemplatesPage";
+import { FinanceLedgerPage } from "./pages/FinanceLedgerPage";
+import { FinanceReportsPage } from "./pages/FinanceReportsPage";
+import { FinanceOpeningPage } from "./pages/FinanceOpeningPage";
+import { FinanceCashierPage } from "./pages/FinanceCashierPage";
+import { FinanceExpensePage } from "./pages/FinanceExpensePage";
 import { AnnouncementsPage } from "./pages/AnnouncementsPage";
 import { AnnouncementEditorPage } from "./pages/AnnouncementEditorPage";
 import { AnnouncementPreviewPage } from "./pages/AnnouncementPreviewPage";
@@ -76,6 +84,14 @@ const MID_ROUTE_DEFS: GuardedRouteDef[] = [
 
 /** 管理后台（basename=/admin）：概览 / 样板 / 系统 / 日志 */
 const ADMIN_ROUTE_DEFS: GuardedRouteDef[] = [
+  { path: "/finance/vouchers", permission: "finance:voucher:read", element: <FinanceVouchersPage /> },
+  { path: "/finance/accounts", permission: "finance:account:read", element: <FinanceAccountsPage /> },
+  { path: "/finance/voucher-templates", permission: "finance:template:read", element: <FinanceTemplatesPage /> },
+  { path: "/finance/cashier", permission: "finance:cashier:read", element: <FinanceCashierPage /> },
+  { path: "/finance/expense", permission: "finance:expense:read", element: <FinanceExpensePage /> },
+  { path: "/finance/ledger", permission: "finance:ledger:read", element: <FinanceLedgerPage /> },
+  { path: "/finance/reports", permission: "finance:report:read", element: <FinanceReportsPage /> },
+  { path: "/finance/opening", permission: "finance:opening:read", element: <FinanceOpeningPage /> },
   { path: "/users", permission: "system:user:read", element: <UsersPage /> },
   { path: "/permissions", permission: "system:permission:read", element: <PermissionsPage /> },
   { path: "/audit-logs", permission: "system:audit:read", element: <AuditLogsPage /> },

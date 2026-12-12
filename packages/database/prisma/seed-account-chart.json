@@ -1,0 +1,322 @@
+[
+  {
+    "code": "1001",
+    "name": "库存现金",
+    "direction": "debit",
+    "category": "asset"
+  },
+  {
+    "code": "1002",
+    "name": "银行存款",
+    "direction": "debit",
+    "category": "asset"
+  },
+  {
+    "code": "1012",
+    "name": "其他货币资金",
+    "direction": "debit",
+    "category": "asset"
+  },
+  {
+    "code": "1101",
+    "name": "短期投资",
+    "direction": "debit",
+    "category": "asset"
+  },
+  {
+    "code": "1122",
+    "name": "应收账款",
+    "direction": "debit",
+    "category": "asset",
+    "auxTypes": ["customer"]
+  },
+  {
+    "code": "1123",
+    "name": "预付账款",
+    "direction": "debit",
+    "category": "asset",
+    "auxTypes": ["supplier"]
+  },
+  {
+    "code": "1221",
+    "name": "其他应收款",
+    "direction": "debit",
+    "category": "asset",
+    "auxTypes": ["employee"]
+  },
+  {
+    "code": "1401",
+    "name": "材料采购",
+    "direction": "debit",
+    "category": "asset"
+  },
+  {
+    "code": "1403",
+    "name": "原材料",
+    "direction": "debit",
+    "category": "asset"
+  },
+  {
+    "code": "1405",
+    "name": "库存商品",
+    "direction": "debit",
+    "category": "asset"
+  },
+  {
+    "code": "1408",
+    "name": "委托加工物资",
+    "direction": "debit",
+    "category": "asset"
+  },
+  {
+    "code": "1411",
+    "name": "周转材料",
+    "direction": "debit",
+    "category": "asset"
+  },
+  {
+    "code": "1501",
+    "name": "长期债券投资",
+    "direction": "debit",
+    "category": "asset"
+  },
+  {
+    "code": "1511",
+    "name": "长期股权投资",
+    "direction": "debit",
+    "category": "asset"
+  },
+  {
+    "code": "1601",
+    "name": "固定资产",
+    "direction": "debit",
+    "category": "asset"
+  },
+  {
+    "code": "1602",
+    "name": "累计折旧",
+    "direction": "credit",
+    "category": "asset"
+  },
+  {
+    "code": "1604",
+    "name": "在建工程",
+    "direction": "debit",
+    "category": "asset"
+  },
+  {
+    "code": "1606",
+    "name": "固定资产清理",
+    "direction": "debit",
+    "category": "asset"
+  },
+  {
+    "code": "1701",
+    "name": "无形资产",
+    "direction": "debit",
+    "category": "asset"
+  },
+  {
+    "code": "1702",
+    "name": "累计摊销",
+    "direction": "credit",
+    "category": "asset"
+  },
+  {
+    "code": "1801",
+    "name": "长期待摊费用",
+    "direction": "debit",
+    "category": "asset"
+  },
+  {
+    "code": "1901",
+    "name": "待处理财产损溢",
+    "direction": "debit",
+    "category": "asset"
+  },
+  {
+    "code": "2001",
+    "name": "短期借款",
+    "direction": "credit",
+    "category": "liability"
+  },
+  {
+    "code": "2201",
+    "name": "应付账款",
+    "direction": "credit",
+    "category": "liability",
+    "auxTypes": ["supplier"]
+  },
+  {
+    "code": "2202",
+    "name": "预收账款",
+    "direction": "credit",
+    "category": "liability",
+    "auxTypes": ["customer"]
+  },
+  {
+    "code": "2211",
+    "name": "应付职工薪酬",
+    "direction": "credit",
+    "category": "liability"
+  },
+  {
+    "code": "2221",
+    "name": "应交税费",
+    "direction": "credit",
+    "category": "liability"
+  },
+  {
+    "code": "2231",
+    "name": "应付利息",
+    "direction": "credit",
+    "category": "liability"
+  },
+  {
+    "code": "2232",
+    "name": "应付利润",
+    "direction": "credit",
+    "category": "liability"
+  },
+  {
+    "code": "2241",
+    "name": "其他应付款",
+    "direction": "credit",
+    "category": "liability",
+    "auxTypes": ["employee"]
+  },
+  {
+    "code": "2501",
+    "name": "长期借款",
+    "direction": "credit",
+    "category": "liability"
+  },
+  {
+    "code": "2701",
+    "name": "长期应付款",
+    "direction": "credit",
+    "category": "liability"
+  },
+  {
+    "code": "3001",
+    "name": "实收资本",
+    "direction": "credit",
+    "category": "equity"
+  },
+  {
+    "code": "3002",
+    "name": "资本公积",
+    "direction": "credit",
+    "category": "equity"
+  },
+  {
+    "code": "3101",
+    "name": "盈余公积",
+    "direction": "credit",
+    "category": "equity"
+  },
+  {
+    "code": "3103",
+    "name": "本年利润",
+    "direction": "credit",
+    "category": "equity"
+  },
+  {
+    "code": "3104",
+    "name": "利润分配",
+    "direction": "credit",
+    "category": "equity"
+  },
+  {
+    "code": "4001",
+    "name": "生产成本",
+    "direction": "debit",
+    "category": "cost"
+  },
+  {
+    "code": "4101",
+    "name": "制造费用",
+    "direction": "debit",
+    "category": "cost"
+  },
+  {
+    "code": "4301",
+    "name": "研发支出",
+    "direction": "debit",
+    "category": "cost"
+  },
+  {
+    "code": "5001",
+    "name": "主营业务收入",
+    "direction": "credit",
+    "category": "profit"
+  },
+  {
+    "code": "5051",
+    "name": "其他业务收入",
+    "direction": "credit",
+    "category": "profit"
+  },
+  {
+    "code": "5111",
+    "name": "投资收益",
+    "direction": "credit",
+    "category": "profit"
+  },
+  {
+    "code": "5301",
+    "name": "营业外收入",
+    "direction": "credit",
+    "category": "profit"
+  },
+  {
+    "code": "5401",
+    "name": "主营业务成本",
+    "direction": "debit",
+    "category": "profit"
+  },
+  {
+    "code": "5402",
+    "name": "其他业务成本",
+    "direction": "debit",
+    "category": "profit"
+  },
+  {
+    "code": "5403",
+    "name": "营业税金及附加",
+    "direction": "debit",
+    "category": "profit"
+  },
+  {
+    "code": "5601",
+    "name": "销售费用",
+    "direction": "debit",
+    "category": "profit",
+    "auxTypes": ["department"]
+  },
+  {
+    "code": "5602",
+    "name": "管理费用",
+    "direction": "debit",
+    "category": "profit",
+    "auxTypes": ["department"]
+  },
+  {
+    "code": "5603",
+    "name": "财务费用",
+    "direction": "debit",
+    "category": "profit"
+  },
+  {
+    "code": "5711",
+    "name": "营业外支出",
+    "direction": "debit",
+    "category": "profit"
+  },
+  {
+    "code": "5801",
+    "name": "所得税费用",
+    "direction": "debit",
+    "category": "profit"
+  }
+]
