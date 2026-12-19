@@ -80,10 +80,6 @@ const MID_ROUTE_DEFS: GuardedRouteDef[] = [
     permission: "talent:announcement:read",
     element: <AnnouncementPreviewPage />,
   },
-];
-
-/** 管理后台（basename=/admin）：概览 / 样板 / 系统 / 日志 */
-const ADMIN_ROUTE_DEFS: GuardedRouteDef[] = [
   { path: "/finance/vouchers", permission: "finance:voucher:read", element: <FinanceVouchersPage /> },
   { path: "/finance/accounts", permission: "finance:account:read", element: <FinanceAccountsPage /> },
   { path: "/finance/voucher-templates", permission: "finance:template:read", element: <FinanceTemplatesPage /> },
@@ -92,6 +88,10 @@ const ADMIN_ROUTE_DEFS: GuardedRouteDef[] = [
   { path: "/finance/ledger", permission: "finance:ledger:read", element: <FinanceLedgerPage /> },
   { path: "/finance/reports", permission: "finance:report:read", element: <FinanceReportsPage /> },
   { path: "/finance/opening", permission: "finance:opening:read", element: <FinanceOpeningPage /> },
+];
+
+/** 管理后台（basename=/admin）：概览 / 样板 / 系统 / 日志 */
+const ADMIN_ROUTE_DEFS: GuardedRouteDef[] = [
   { path: "/users", permission: "system:user:read", element: <UsersPage /> },
   { path: "/permissions", permission: "system:permission:read", element: <PermissionsPage /> },
   { path: "/audit-logs", permission: "system:audit:read", element: <AuditLogsPage /> },
