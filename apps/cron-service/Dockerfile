@@ -1,5 +1,6 @@
 FROM node:22-alpine AS deps
 WORKDIR /app
+ENV npm_config_registry=https://registry.npmmirror.com
 RUN npm install -g pnpm@10.12.4
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY packages/shared/package.json packages/shared/package.json
@@ -11,7 +12,10 @@ RUN pnpm install --frozen-lockfile --filter @owl/cron-service... \
 
 FROM node:22-alpine AS build
 WORKDIR /app
-RUN npm install -g pnpm@10.12.4 && apk add --no-cache openssl
+ENV npm_config_registry=https://registry.npmmirror.com
+RUN sed -i 's#https\?://\(dl-cdn\|cdn\)\.alpinelinux\.org\(/alpine\)\?#https://mirrors.aliyun.com/alpine#g' /etc/apk/repositories \
+  && npm install -g pnpm@10.12.4 \
+  && apk add --no-cache openssl
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=deps /app/packages ./packages
 COPY --from=deps /app/apps/cron-service ./apps/cron-service
@@ -22,7 +26,9 @@ RUN pnpm --filter @owl/cron-service build
 
 FROM node:22-alpine AS runtime
 WORKDIR /app
-RUN npm install -g pnpm@10.12.4 && apk add --no-cache openssl
+RUN sed -i 's#https\?://\(dl-cdn\|cdn\)\.alpinelinux\.org\(/alpine\)\?#https://mirrors.aliyun.com/alpine#g' /etc/apk/repositories \
+  && npm_config_registry=https://registry.npmmirror.com npm install -g pnpm@10.12.4 \
+  && apk add --no-cache openssl
 ENV NODE_ENV=production
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/packages ./packages
