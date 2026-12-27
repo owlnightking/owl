@@ -4,6 +4,7 @@ import { AuthGuard } from "./components/AuthGuard";
 import { RequirePermission } from "./components/RequirePermission";
 import { Layout, OWL_SIDER_ITEMS } from "./components/Layout";
 import { WorkbenchPage } from "./pages/workbench/WorkbenchPage";
+import { CidPage } from "./pages/cid/CidPage";
 import { ProductLinesPage } from "./pages/ipd/ProductLinesPage";
 import { ProductLineDetailPage } from "./pages/ipd/ProductLineDetailPage";
 import { GtmPage } from "./pages/gtm/GtmPage";
@@ -23,6 +24,14 @@ function AppRoutes() {
             element={
               <RequirePermission permission="owl:workbench:view">
                 <WorkbenchPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/cid"
+            element={
+              <RequirePermission permission="ipd:product-line:read">
+                <CidPage />
               </RequirePermission>
             }
           />
