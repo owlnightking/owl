@@ -2,6 +2,7 @@ import { Layout as ArcoLayout, Menu, Breadcrumb } from "@arco-design/web-react";
 import {
   IconHome,
   IconEye,
+  IconBulb,
   IconList,
   IconTool,
   IconCalendar,
@@ -38,10 +39,11 @@ function goToPortalHome() {
 
 export const OWL_SIDER_ITEMS: SiderItem[] = [
   { key: "/workbench", label: "工作台", icon: <IconHome />, permission: "owl:workbench:view" },
+  { key: "/cid", label: "CID", icon: <IconBulb />, permission: "ipd:product-line:read" },
   { key: "/ipd", label: "IPD", icon: <IconEye />, permission: "ipd:product-line:read" },
   { key: "/gtm", label: "GTM", icon: <IconList />, permission: "gtm:campaign:read" },
-  { key: "/isc", label: "ISC", icon: <IconFile />, permission: "isc:supplier:read" },
   { key: "/voc", label: "VOC", icon: <IconTool />, permission: "voc:ticket:read" },
+  { key: "/isc", label: "ISC", icon: <IconFile />, permission: "isc:supplier:read" },
 ];
 
 export const CRON_SIDER_ITEMS: SiderItem[] = [
